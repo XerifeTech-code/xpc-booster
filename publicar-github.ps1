@@ -59,7 +59,7 @@ Criado por **Xerife Tech** · https://www.youtube.com/@xerifetech
 $tag = "v$Versao"
 gh release view $tag --repo "$login/$Repo" 2>$null | Out-Null
 if ($LASTEXITCODE -eq 0) { gh release upload $tag $a1 $a2 --repo "$login/$Repo" --clobber }
-else { gh release create $tag $a1 $a2 --repo "$login/$Repo" --title "XPC Booster $Versao" --notes $notas --latest }
+else { $nf = Join-Path $tmp "notas.md"; [IO.File]::WriteAllText($nf, $notas, (New-Object Text.UTF8Encoding $false)); gh release create $tag $a1 $a2 --repo "$login/$Repo" --title "XPC Booster $Versao" --notes-file $nf --latest }
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 
 "PRONTO: https://github.com/$login/$Repo"

@@ -1,0 +1,364 @@
+// XPC Booster — Xerife Tech
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog, Notification } = require('electron');
+const fs = require('fs');
+const path = require('path');
+const { spawn } = require('child_process');
+
+const catalogo = require('./src/catalogo');
+const motor = require('./src/motor');
+const sistema = require('./src/sistema');
+const limpeza = require('./src/limpeza');
+const drivers = require('./src/drivers');
+const inicializacao = require('./src/inicializacao');
+const apps = require('./src/apps');
+const ferramentas = require('./src/ferramentas');
+const saude = require('./src/saude');
+const tela = require('./src/tela');
+const jogos = require('./src/jogos');
+const arquivos = require('./src/arquivos');
+const programas = require('./src/programas');
+const benchmark = require('./src/benchmark');
+const relatorio = require('./src/relatorio');
+const manutencao = require('./src/manutencao');
+const posformatacao = require('./src/posformatacao');
+const { criar: criarConfig, deveAbrirCanal } = require('./src/config');
+
+const CANAL = 'https://www.youtube.com/@xerifetech';
+
+app.setAppUserModelId('tech.xerife.xpcbooster');
+const MODO_MANUT = process.argv.includes('--manutencao');
+if (!app.requestSingleInstanceLock()) { app.quit(); }
+let saudeCache = null;
+
+let janela = null;
+let cfg = null;
+let infoCache = null;
+let ocupado = false;
+
+function progresso(t) { if (janela && !janela.isDestroyed()) janela.webContents.send('progresso', t); }
+
+async function obterInfo(forcar) {
+  if (!infoCache || forcar) infoCache = await sistema.info();
+  return infoCache;
+}
+
+// Uma tarefa pesada por vez (evita duas mexendo no sistema ao mesmo tempo)
+function exclusivo(fn) {
+  return async (...args) => {
+    if (ocupado) return { ok: false, erro: 'Espere a tarefa atual terminar.' };
+    ocupado = true;
+    try { return await fn(...args); } finally { ocupado = false; progresso(''); }
+  };
+}
+
+function criarJanela() {
+  Menu.setApplicationMenu(null);
+  janela = new BrowserWindow({
+    width: 1180, height: 760, minWidth: 900, minHeight: 600,
+    backgroundColor: '#070b12', title: 'XPC Booster',
+    icon: path.join(__dirname, 'assets', 'icon.ico'),
+    show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  janela.once('ready-to-show', () => janela.show());
+
+  // Modo de teste (só desenvolvimento): XPC_PRINT=pasta tira print de cada tela e fecha, sem abrir o canal
+  if (process.env.XPC_PRINT && !app.isPackaged) {
+    const fs = require('fs');
+    const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+    janela.webContents.once('did-finish-load', async () => {
+      fs.mkdirSync(process.env.XPC_PRINT, { recursive: true });
+      await espera(30000);
+      for (const t of (process.env.XPC_TELAS || 'inicio,tela,otimizar,limpeza,drivers,inicializacao,apps,ferramentas,sobre').split(',')) {
+        await janela.webContents.executeJavaScript(`document.querySelector('[data-tela="${t}"]').click()`);
+        await espera(t === 'apps' || t === 'inicializacao' || t === 'tela' ? 6000 : 1500);
+        const img = await janela.webContents.capturePage();
+        fs.writeFileSync(path.join(process.env.XPC_PRINT, `${t}.png`), img.toPNG());
+      }
+      janela.destroy();
+      app.quit();
+    });
+  }
+  janela.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  janela.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  janela.webContents.on('will-navigate', (e) => e.preventDefault());
+
+  // Canal da Xerife Tech: abre uma vez por semana, quando a pessoa fecha o app
+  janela.on('close', () => {
+    if (process.env.XPC_PRINT && !app.isPackaged) return;
+    const c = cfg.get();
+    if (deveAbrirCanal(c.ultimoCanal)) {
+      cfg.set({ ultimoCanal: Date.now() });
+      shell.openExternal(CANAL);
+    }
+  });
+}
+
+app.on('second-instance', (_e, argv) => {
+  if ((argv || []).includes('--manutencao')) { rodarManutencao(); return; }
+  if (!janela || janela.isDestroyed()) { criarJanela(); return; }
+  if (janela.isMinimized()) janela.restore();
+  janela.focus();
+});
+
+// Manutenção semanal (chamada pela tarefa agendada): limpeza segura + check-up + aviso no canto da tela
+async function rodarManutencao() {
+  if (ocupado) return;
+  ocupado = true;
+  try {
+    const l = await limpeza.executar('limpar', manutencao.LIMPEZA_AUTO, null);
+    const liberado = l.ok ? l.resultados.reduce((s, x) => s + (Number(x.liberado) || 0), 0) : 0;
+    const s = await saude.verificar(null, cfg.get().saudeIgnorados || []);
+    if (s.ok) saudeCache = s;
+    const c = cfg.get();
+    cfg.set({ totalLiberado: (c.totalLiberado || 0) + liberado, ultimaLimpeza: Date.now(), ultimaManutencao: Date.now() });
+    const mb = liberado / 1048576;
+    const txt = `Limpeza: ${mb >= 1024 ? (mb / 1024).toFixed(1).replace('.', ',') + ' GB' : Math.round(mb) + ' MB'} liberados` + (s.ok ? ` • Saúde: ${s.nota} (${s.rotulo.toLowerCase()})` : '');
+    if (Notification.isSupported()) {
+      const n = new Notification({ title: 'XPC Booster — manutenção semanal concluída', body: txt, icon: path.join(__dirname, 'assets', 'icon.png') });
+      n.on('click', () => { if (!janela || janela.isDestroyed()) criarJanela(); else janela.focus(); });
+      n.show();
+    }
+  } finally { ocupado = false; }
+}
+
+app.whenReady().then(() => {
+  cfg = criarConfig(app.getPath('userData'));
+
+  ipcMain.handle('info', async (_e, forcar) => obterInfo(forcar));
+
+  ipcMain.handle('catalogo', async () => {
+    const info = await obterInfo();
+    const filtrados = catalogo.filtrar(info);
+    const itens = filtrados.map(catalogo.resumo);
+    const doXPC = motor.aplicados().map((x) => x.id);
+    const noSistema = await motor.conferirSistema(filtrados);
+    const aplicados = [...new Set([...doXPC, ...noSistema])];
+    return { categorias: catalogo.CATEGORIAS, perfis: catalogo.PERFIS, itens, aplicados, doXPC };
+  });
+
+  ipcMain.handle('aplicar', exclusivo(async (_e, ids, ponto) => {
+    const info = await obterInfo();
+    const itens = catalogo.filtrar(info).filter((it) => ids.includes(it.id));
+    let msgPonto = null;
+    if (ponto) {
+      progresso('Criando ponto de restauração (segurança)...');
+      const p = await ferramentas.executar('ponto_restauracao', progresso);
+      msgPonto = p && p.msg;
+    }
+    const r = await motor.executar('aplicar', itens, progresso);
+    cfg.set({ ultimaOtimizacao: Date.now() });
+    return { ...r, ponto: msgPonto, reinicio: itens.some((i) => i.reinicio) };
+  }));
+
+  ipcMain.handle('desfazer', exclusivo(async (_e, ids) => {
+    const todos = catalogo.ITENS;
+    const salvos = motor.aplicados().map((x) => x.id);
+    const alvo = (ids && ids.length ? ids : salvos).filter((id) => salvos.includes(id));
+    const itens = alvo.map((id) => todos.find((t) => t.id === id) || { id, nome: id });
+    return motor.executar('desfazer', itens, progresso);
+  }));
+
+  ipcMain.handle('limpeza-lista', () => limpeza.lista());
+  ipcMain.handle('limpeza', exclusivo(async (_e, acao, ids) => {
+    const r = await limpeza.executar(acao === 'limpar' ? 'limpar' : 'analisar', ids || [], progresso);
+    if (r.ok && acao === 'limpar') {
+      const liberado = r.resultados.reduce((s, x) => s + (Number(x.liberado) || 0), 0);
+      const c = cfg.get();
+      cfg.set({ totalLiberado: (c.totalLiberado || 0) + liberado, ultimaLimpeza: Date.now() });
+    }
+    return r;
+  }));
+
+  ipcMain.handle('drivers-buscar', exclusivo(() => drivers.buscar(progresso)));
+  ipcMain.handle('drivers-instalar', exclusivo((_e, ids) => drivers.instalar(ids || [], progresso)));
+
+  ipcMain.handle('inicializacao', () => inicializacao.listar());
+  ipcMain.handle('inicializacao-alterar', (_e, item, ligar) => inicializacao.alterar(item, ligar));
+
+  ipcMain.handle('apps', () => apps.listar());
+  ipcMain.handle('apps-remover', exclusivo((_e, ids) => apps.remover(ids || [], progresso)));
+
+  ipcMain.handle('ferramentas', () => ferramentas.lista());
+  ipcMain.handle('ferramenta', exclusivo((_e, id) => ferramentas.executar(id, progresso)));
+
+  // ───────── Saúde
+  ipcMain.handle('saude', exclusivo(async () => { const r = await saude.verificar(progresso, cfg.get().saudeIgnorados || []); if (r.ok) saudeCache = r; return r; }));
+  ipcMain.handle('saude-ignorar', (_e, id, ignorar) => {
+    const lista = new Set(cfg.get().saudeIgnorados || []);
+    if (ignorar) lista.add(id); else lista.delete(id);
+    cfg.set({ saudeIgnorados: [...lista] });
+    if (saudeCache) saudeCache = saude.aplicarIgnorados(saudeCache, [...lista]);
+    return saudeCache;
+  });
+
+  // ───────── Jogos
+  let jogosCache = [];
+  ipcMain.handle('jogos-detectar', exclusivo(async () => {
+    const r = await jogos.detectar(progresso);
+    jogosCache = r.jogos || [];
+    const feitos = motor.aplicados().map((x) => x.id);
+    return { ...r, jogos: jogosCache.map((j) => ({ ...j, otimizado: feitos.includes(j.id) })) };
+  }));
+  ipcMain.handle('jogos-otimizar', exclusivo(async (_e, ids) => {
+    const itens = jogosCache.filter((j) => ids.includes(j.id)).map(jogos.itemDoJogo);
+    return motor.executar('aplicar', itens, progresso);
+  }));
+  ipcMain.handle('jogos-desfazer', exclusivo(async (_e, ids) => motor.executar('desfazer', ids.filter((i) => /^jogo:/.test(i)).map((id) => ({ id, nome: id })), progresso)));
+  ipcMain.handle('turbo-processos', () => jogos.processos());
+  ipcMain.handle('turbo-estado', () => jogos.turboAtivo());
+  ipcMain.handle('turbo-ligar', exclusivo((_e, fechar) => jogos.turboLigar(fechar || [], progresso)));
+  ipcMain.handle('turbo-desligar', exclusivo((_e, reabrir) => jogos.turboDesligar(reabrir, progresso)));
+  ipcMain.handle('dns-testar', exclusivo(() => jogos.dnsTestar(progresso)));
+  ipcMain.handle('dns-aplicar', exclusivo((_e, adaptador, nome) => jogos.dnsAplicar(adaptador, nome)));
+
+  // ───────── Arquivos (tudo vai para a Lixeira)
+  ipcMain.handle('arquivos-grandes', exclusivo((_e, minMB, extras) => arquivos.grandes(minMB, extras || [], progresso)));
+  ipcMain.handle('arquivos-duplicados', exclusivo((_e, extras) => arquivos.duplicados(extras || [], progresso)));
+  ipcMain.handle('arquivos-downloads', exclusivo((_e, dias) => arquivos.downloadsVelhos(dias)));
+  ipcMain.handle('arquivos-lixeira', exclusivo((_e, caminhos, extras) => arquivos.paraLixeira(caminhos || [], extras || [])));
+
+  // ───────── Programas
+  let progCache = [];
+  ipcMain.handle('programas-listar', async () => { progCache = await programas.listar(); return progCache; });
+  ipcMain.handle('programas-desinstalar', exclusivo(async (_e, chave) => {
+    const p = progCache.find((x) => x.chave === chave);
+    if (!p) return { ok: false, erro: 'Programa não encontrado. Atualize a lista.' };
+    return programas.desinstalar(p, progresso);
+  }));
+  ipcMain.handle('programas-sobras', exclusivo((_e, sobras) => programas.apagarSobras(sobras || [])));
+  ipcMain.handle('programas-atualizacoes', exclusivo(() => programas.atualizacoes(progresso)));
+  ipcMain.handle('pos-catalogo', () => posformatacao.catalogo());
+  ipcMain.handle('pos-instalados', exclusivo(() => posformatacao.instalados(progresso)));
+  ipcMain.handle('pos-instalar', exclusivo((_e, ids) => posformatacao.instalar(ids || [], progresso)));
+  ipcMain.handle('programas-atualizar', exclusivo((_e, ids) => programas.atualizar(ids || [], progresso)));
+
+  // ───────── Teste de velocidade e relatório
+  ipcMain.handle('bench-medir', exclusivo(() => benchmark.medir(progresso)));
+  ipcMain.handle('bench-historico', () => { const h = benchmark.historico(); return { historico: h, comparacao: h.length > 1 ? benchmark.comparar(h[0], h[h.length - 1]) : null }; });
+  ipcMain.handle('bench-limpar', () => benchmark.limpar());
+  ipcMain.handle('relatorio', exclusivo(async () => {
+    const info = await obterInfo();
+    if (!saudeCache) { const s = await saude.verificar(progresso, cfg.get().saudeIgnorados || []); if (s.ok) saudeCache = s; }
+    const h = benchmark.historico();
+    const filtrados = catalogo.filtrar(info);
+    const ativos = new Set([...motor.aplicados().map((x) => x.id), ...(await motor.conferirSistema(filtrados))]);
+    const nomes = filtrados.filter((i) => ativos.has(i.id)).map((i) => i.nome).concat(motor.aplicados().filter((x) => /^jogo:/.test(x.id)).map((x) => 'Jogo otimizado: ' + x.id.slice(5).split('\\').pop()));
+    const html = relatorio.gerar({ info, saude: saudeCache, comparacao: h.length > 1 ? benchmark.comparar(h[0], h[h.length - 1]) : null, ultimaMedicao: h[h.length - 1], aplicados: nomes, versao: app.getVersion() });
+    const d = new Date();
+    const padrao = path.join(app.getPath('desktop'), `Relatório do PC - ${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}.html`);
+    const r = await dialog.showSaveDialog(janela, { title: 'Salvar relatório do PC', defaultPath: padrao, filters: [{ name: 'Página (HTML)', extensions: ['html'] }] });
+    if (r.canceled || !r.filePath) return { ok: false, cancelado: true };
+    fs.writeFileSync(r.filePath, html, 'utf8');
+    shell.openPath(r.filePath);
+    return { ok: true, caminho: r.filePath };
+  }));
+
+  // ───────── Manutenção semanal
+  ipcMain.handle('manut-estado', () => manutencao.estado());
+  ipcMain.handle('manut-ligar', exclusivo(async (_e, dia, hora) => {
+    if (!app.isPackaged) return { ok: false, erro: 'Disponível só no programa instalado/portátil.' };
+    const exe = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+    return manutencao.ligar(exe, dia, hora);
+  }));
+  ipcMain.handle('manut-desligar', exclusivo(() => manutencao.desligar()));
+
+  // ───────── Tela: teste de Hz com volta automática
+  let pendente = null;   // { m, hz, hzAntes, criou, timer }
+  const SEGUNDOS_TESTE = 15;
+
+  async function monitor(dispositivo) {
+    const i = await tela.info();
+    return (i.monitores || []).find((x) => x.dispositivo === dispositivo);
+  }
+  const maisPerto = (taxas, alvo) => taxas.reduce((a, b) => (Math.abs(b - alvo) < Math.abs(a - alvo) ? b : a), taxas[0]);
+
+  async function desfazerTeste(motivo) {
+    const p = pendente;
+    if (!p) return { ok: true };
+    pendente = null;
+    clearTimeout(p.timer);
+    let hzVolta = p.hzAntes;
+    let disp = p.m.dispositivo;
+    if (p.criou) {
+      const r = await tela.reverterModo(p.m, progresso);
+      if (r && r.dispositivo) disp = r.dispositivo;
+      if (r && r.hzAntes && (r.taxas || []).length) hzVolta = maisPerto(r.taxas, r.hzAntes);
+      else if (r && (r.taxas || []).length) hzVolta = maisPerto(r.taxas, p.hzAntes);
+    }
+    await tela.mudarHz(disp, hzVolta, true);
+    progresso('');
+    if (motivo === 'tempo' && janela && !janela.isDestroyed()) janela.webContents.send('tela-revertida', hzVolta);
+    return { ok: true, hz: hzVolta };
+  }
+
+  ipcMain.handle('tela-info', async () => { const r = await tela.info(); delete r._bruto; return r; });
+
+  ipcMain.handle('tela-testar', exclusivo(async (_e, dispositivo, alvo) => {
+    if (pendente) await desfazerTeste('novo');
+    let m = await monitor(dispositivo);
+    if (!m) return { ok: false, erro: 'Monitor não encontrado.' };
+    alvo = Math.round(Number(alvo));
+    if (!(alvo >= 30 && alvo <= 360)) return { ok: false, erro: 'Taxa inválida.' };
+    let taxas = m.taxas;
+    let criou = false;
+    if (!taxas.some((t) => Math.abs(t - alvo) <= 1)) {
+      const r = await tela.criarModo(m, alvo, progresso);
+      if (!r.ok) return { ok: false, erro: r.erro };
+      criou = true;
+      taxas = r.taxas;
+      if (r.dispositivo) { dispositivo = r.dispositivo; m = { ...m, dispositivo }; }
+      if (!taxas.some((t) => Math.abs(t - alvo) <= 1)) {
+        pendente = { m, hz: alvo, hzAntes: m.hz, criou, timer: null };
+        await desfazerTeste('recusado');
+        return { ok: false, recusado: true, erro: `A placa de vídeo não aceitou ${alvo} Hz neste monitor. Voltei ao normal.` };
+      }
+    }
+    const hz = maisPerto(taxas, alvo);
+    progresso(`Mudando para ${hz} Hz...`);
+    const mu = await tela.mudarHz(dispositivo, hz, false);
+    pendente = { m, hz, hzAntes: m.hz, criou, timer: null };
+    if (!mu.ok) { await desfazerTeste('recusado'); return { ok: false, erro: `O Windows não conseguiu usar ${hz} Hz (código ${mu.codigo}). Voltei ao normal.` }; }
+    // segurança: se ninguém confirmar (tela preta, travou), volta sozinho
+    pendente.timer = setTimeout(() => { desfazerTeste('tempo'); }, (SEGUNDOS_TESTE + 5) * 1000);
+    return { ok: true, hz, segundos: SEGUNDOS_TESTE, criou };
+  }));
+
+  ipcMain.handle('tela-confirmar', async (_e, manter) => {
+    if (!pendente) return { ok: false };
+    if (!manter) return desfazerTeste('usuario');
+    const p = pendente; pendente = null; clearTimeout(p.timer);
+    await tela.mudarHz(p.m.dispositivo, p.hz, true);
+    if (p.criou) tela.confirmarModo(p.m, p.hz);
+    return { ok: true, hz: p.hz };
+  });
+
+  ipcMain.handle('tela-mudar', exclusivo(async (_e, dispositivo, hz) => tela.mudarHz(dispositivo, hz, true)));
+
+  ipcMain.handle('tela-remover', exclusivo(async (_e, dispositivo) => {
+    const m = await monitor(dispositivo);
+    if (!m) return { ok: false, erro: 'Monitor não encontrado.' };
+    const r = await tela.restaurarOverride(m, progresso);
+    const taxas = r.taxas && r.taxas.length ? r.taxas : m.taxas;
+    const hz = maisPerto(taxas, r.hzAntes || m.nativo || 60);
+    await tela.mudarHz(r.dispositivo || dispositivo, hz, true);
+    return { ok: r.ok, hz };
+  }));
+
+  ipcMain.handle('tela-cor', exclusivo(async (_e, p) => {
+    const dados = { k: Number(p.k) || 6500, brilho: Math.min(1, Math.max(0.5, Number(p.brilho) || 1)), contraste: Math.min(0.3, Math.max(0, Number(p.contraste) || 0)), aoLigar: !!p.aoLigar, padrao: !!p.padrao };
+    const r = await tela.cor(dados);
+    cfg.set({ cor: dados.padrao ? null : dados });
+    return r;
+  }));
+
+  ipcMain.handle('config', () => cfg.get());
+  ipcMain.handle('config-salvar', (_e, p) => cfg.set({ pontoAntes: !!(p && p.pontoAntes) }));
+  ipcMain.handle('abrir-canal', () => shell.openExternal(CANAL));
+  ipcMain.handle('reiniciar-pc', () => { spawn('shutdown.exe', ['/r', '/t', '5', '/c', 'XPC Booster: reiniciando para concluir as otimizações.'], { detached: true, windowsHide: true }); return true; });
+
+  if (MODO_MANUT) { rodarManutencao().finally(() => setTimeout(() => app.quit(), 10000)); return; }
+  criarJanela();
+});
+
+app.on('window-all-closed', () => { if (!MODO_MANUT) app.quit(); });

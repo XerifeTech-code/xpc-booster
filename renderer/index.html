@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XPC Booster</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="lateral">
+  <div class="marca">
+    <img src="../assets/icon.png" alt="">
+    <div><b>XPC <span class="neon">Booster</span></b><small>Xerife Tech</small></div>
+  </div>
+  <nav id="menu">
+    <button class="nav ativo" data-tela="inicio">🏠 Início</button>
+    <button class="nav" data-tela="otimizar">⚡ Otimizações</button>
+    <button class="nav" data-tela="limpeza">🧹 Limpeza</button>
+    <button class="nav" data-tela="arquivos">📂 Arquivos</button>
+    <button class="nav" data-tela="programas">🗂️ Programas</button>
+    <button class="nav" data-tela="drivers">🧩 Drivers</button>
+    <button class="nav" data-tela="tela">🖥️ Tela</button>
+    <button class="nav" data-tela="jogos">🎮 Jogos</button>
+    <button class="nav" data-tela="velocidade">📈 Velocidade</button>
+    <button class="nav" data-tela="inicializacao">🚀 Inicialização</button>
+    <button class="nav" data-tela="apps">📦 Apps pré-instalados</button>
+    <button class="nav" data-tela="ferramentas">🛠️ Ferramentas</button>
+    <button class="nav" data-tela="sobre">ℹ️ Sobre</button>
+  </nav>
+  <footer>
+    Criado por <b>Xerife Tech</b><br>
+    <a href="#" id="link-canal">▶ youtube.com/@xerifetech</a>
+  </footer>
+</aside>
+
+<main>
+  <!-- INÍCIO -->
+  <section class="tela" id="tela-inicio">
+    <div class="topo">
+      <div>
+        <h1>Seu PC no <span class="neon">máximo</span></h1>
+        <p class="sub" id="pc-nome">Lendo informações do computador...</p>
+      </div>
+      <div id="aviso-admin" class="alerta oculto">⚠️ Abra o XPC Booster como administrador para aplicar as otimizações.</div>
+    </div>
+    <div class="heroi">
+      <div class="anel" id="anel"><svg viewBox="0 0 120 120"><circle class="anel-fundo" cx="60" cy="60" r="52"/><circle class="anel-valor" id="anel-valor" cx="60" cy="60" r="52"/></svg><div class="anel-texto"><b id="nota">--</b><small>saúde</small></div></div>
+      <div class="heroi-acoes">
+        <h2 class="saude-titulo" id="saude-rotulo">Fazendo o check-up do PC...</h2>
+        <p class="sub" id="saude-resumo">Verificando discos, memória, bateria, segurança e travamentos.</p>
+        <div class="otim-linha"><span>⚡ Otimização</span><div class="barra"><i id="otim-barra"></i></div><b id="otim-pct">--</b></div>
+        <div class="acoes">
+          <button class="prim grande" id="btn-otimizar-ja">⚡ Otimizar agora</button>
+          <button class="sec grande" id="btn-limpar-ja">🧹 Limpeza rápida</button>
+          <button class="sec grande" id="btn-drivers-ja">🧩 Procurar drivers</button>
+        </div>
+        <p class="dica" id="resumo-otim">"Otimizar agora" aplica o perfil Recomendado, seguro para qualquer PC. Tudo pode ser desfeito.</p>
+      </div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>🩺 Check-up de saúde</h2><span class="dica" id="checkup-quando"></span><button class="sec pequeno" id="btn-relatorio-ini">📄 Relatório</button><button class="sec pequeno" id="btn-checkup">Verificar de novo</button></div>
+      <div class="checks" id="checks"><p class="dica">Verificando...</p></div>
+    </div>
+    <div class="grade" id="cards-pc"></div>
+    <div class="cartao"><h2>Discos</h2><div id="lista-volumes" class="volumes"></div></div>
+  </section>
+
+  <!-- OTIMIZAÇÕES -->
+  <section class="tela oculto" id="tela-otimizar">
+    <h1>Otimizações</h1>
+    <p class="sub">Escolha um perfil ou marque item por item. Antes de mexer, o XPC Booster guarda como estava — o botão Desfazer volta exatamente ao original.</p>
+    <div class="perfis" id="perfis"></div>
+    <div id="lista-otim"></div>
+    <div class="barra-acoes">
+      <label class="chave"><input type="checkbox" id="chk-ponto" checked> Criar ponto de restauração antes</label>
+      <span class="espaco"></span>
+      <button class="perigo" id="btn-desfazer-tudo">Desfazer tudo</button>
+      <button class="sec" id="btn-desfazer">Desfazer marcados</button>
+      <button class="prim" id="btn-aplicar">Aplicar marcados</button>
+    </div>
+  </section>
+
+  <!-- TELA -->
+  <section class="tela oculto" id="tela-tela">
+    <h1>Tela</h1>
+    <p class="sub">Mais Hz = imagem mais fluida. O XPC Booster testa taxas acima do padrão do seu monitor com segurança: se a tela piscar, ficar preta ou você não confirmar em 15 segundos, ele volta sozinho.</p>
+    <div id="monitores"><p class="dica">Lendo os monitores...</p></div>
+    <div class="cartao">
+      <h2>🎨 Cor da tela</h2>
+      <p class="sub">Ajuste a temperatura de cor (mais quente = mais natural e confortável), o brilho e o contraste. Vale para todos os monitores.</p>
+      <div class="perfis" id="cor-presets">
+        <button class="perfil" data-k="6500" data-b="100" data-c="0"><b>Padrão</b><small>Como veio de fábrica</small></button>
+        <button class="perfil" data-k="5800" data-b="100" data-c="5"><b>Natural quente</b><small>Tom de tela premium</small></button>
+        <button class="perfil" data-k="6800" data-b="100" data-c="12"><b>Vivo</b><small>Mais contraste para jogos e vídeos</small></button>
+        <button class="perfil" data-k="4500" data-b="92" data-c="0"><b>Leitura noturna</b><small>Menos luz azul</small></button>
+      </div>
+      <div class="sliders">
+        <label>Temperatura <b id="v-k">6500 K</b><input type="range" id="cor-k" min="4000" max="7500" step="100" value="6500"></label>
+        <label>Brilho <b id="v-b">100%</b><input type="range" id="cor-b" min="60" max="100" step="1" value="100"></label>
+        <label>Contraste <b id="v-c">0</b><input type="range" id="cor-c" min="0" max="30" step="1" value="0"></label>
+      </div>
+      <label class="chave"><input type="checkbox" id="cor-ligar" checked> Aplicar sozinho sempre que o PC ligar</label>
+      <div class="acoes"><button class="prim" id="btn-cor">Aplicar cor</button><button class="sec" id="btn-cor-padrao">Voltar ao padrão</button></div>
+    </div>
+  </section>
+
+  <!-- LIMPEZA -->  <section class="tela oculto" id="tela-limpeza">
+    <h1>Limpeza do sistema</h1>
+    <p class="sub">Apaga só arquivos descartáveis. Documentos, fotos, senhas e logins não são tocados.</p>
+    <div class="cartao">
+      <div class="total-limpeza"><span>Encontrado:</span> <b id="total-limpeza" class="neon">—</b></div>
+      <div id="lista-limpeza" class="lista"></div>
+      <div class="acoes">
+        <button class="sec" id="btn-analisar">🔍 Analisar</button>
+        <button class="prim" id="btn-limpar">🧹 Limpar marcados</button>
+      </div>
+      <p class="dica" id="hist-limpeza"></p>
+    </div>
+  </section>
+
+  <!-- DRIVERS -->
+  <section class="tela oculto" id="tela-drivers">
+    <h1>Central de Drivers</h1>
+    <p class="sub">O XPC Booster procura drivers mais novos para as peças do seu computador e instala os que você escolher.</p>
+    <div class="cartao">
+      <div class="acoes">
+        <button class="prim" id="btn-buscar-drivers">🔍 Procurar drivers</button>
+        <button class="sec" id="btn-instalar-drivers" disabled>⬇️ Atualizar selecionados</button>
+      </div>
+      <div id="lista-drivers" class="lista"><p class="dica">Clique em "Procurar drivers". A busca leva de 1 a 3 minutos.</p></div>
+    </div>
+  </section>
+
+  <!-- JOGOS -->
+  <section class="tela oculto" id="tela-jogos">
+    <h1>Jogos</h1>
+    <p class="sub">Turbo na hora de jogar, cada jogo configurado do jeito certo e a internet com o DNS mais rápido.</p>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>🚀 Turbo de jogo</h2><span class="dica" id="turbo-estado"></span></div>
+      <p class="sub">Liga o desempenho máximo, pausa atualizações, busca do Windows e notificações, e fecha o que você marcar. Ao desligar, tudo volta como estava.</p>
+      <div id="turbo-procs" class="lista"></div>
+      <div class="acoes">
+        <button class="prim" id="btn-turbo-ligar">🚀 Ligar Turbo</button>
+        <button class="sec" id="btn-turbo-desligar">Desligar Turbo</button>
+        <label class="chave"><input type="checkbox" id="turbo-reabrir" checked> Reabrir os programas fechados ao desligar</label>
+      </div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>🎯 Jogos instalados</h2><span class="espaco"></span><button class="sec pequeno" id="btn-jogos-buscar">🔍 Procurar jogos</button></div>
+      <p class="sub">Encontra jogos da Steam, Epic, GOG, Xbox, Riot, EA, Ubisoft e Battle.net. Para cada um: usa a <b>placa de vídeo mais forte</b> (faz muita diferença em notebook com duas placas) e dá <b>prioridade alta</b> no processador.</p>
+      <div id="lista-jogos" class="lista"><p class="dica">Clique em "Procurar jogos".</p></div>
+      <div class="acoes"><button class="prim" id="btn-jogos-otim" disabled>Otimizar marcados</button><button class="sec" id="btn-jogos-desf" disabled>Desfazer marcados</button></div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>🌐 DNS mais rápido</h2><span class="espaco"></span><button class="sec pequeno" id="btn-dns">⏱️ Testar agora</button></div>
+      <p class="sub">O DNS traduz o nome dos sites. Um DNS lento atrasa o começo de cada página e o login nos jogos. O teste mede 5 opções e mostra a mais rápida <b>para a sua internet</b>.</p>
+      <div id="lista-dns" class="lista"></div>
+    </div>
+  </section>
+
+  <!-- VELOCIDADE -->
+  <section class="tela oculto" id="tela-velocidade">
+    <h1>Teste de velocidade</h1>
+    <p class="sub">Meça antes de otimizar. Depois aplique as otimizações, reinicie o PC e meça de novo: o XPC Booster mostra quanto o seu PC ficou mais rápido.</p>
+    <div class="cartao">
+      <div class="acoes"><button class="prim" id="btn-bench">📈 Medir agora</button><button class="sec" id="btn-relatorio">📄 Gerar relatório do PC</button><span class="espaco"></span><button class="sec pequeno" id="btn-bench-zerar">Começar do zero</button></div>
+      <p class="dica">Leva cerca de 1 minuto. Feche jogos e programas pesados para a medição ficar justa.</p>
+      <div id="bench-res"></div>
+    </div>
+  </section>
+
+  <!-- ARQUIVOS -->
+  <section class="tela oculto" id="tela-arquivos">
+    <h1>Arquivos</h1>
+    <p class="sub">Encontre o que mais ocupa espaço. Nada é apagado de vez: tudo vai para a <b>Lixeira</b>, de onde dá para recuperar.</p>
+    <div class="cartao">
+      <div class="linha-filtro"><b>Onde procurar:</b> <span class="dica">pastas do usuário (Documentos, Downloads, Área de Trabalho, Vídeos, Imagens, Músicas)</span><span id="arq-discos"></span></div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>🐘 Arquivos grandes</h2><span class="espaco"></span>
+        <select id="arq-min"><option value="100">maiores que 100 MB</option><option value="200" selected>maiores que 200 MB</option><option value="500">maiores que 500 MB</option><option value="1000">maiores que 1 GB</option></select>
+        <button class="sec pequeno" id="btn-arq-grandes">🔍 Procurar</button></div>
+      <div id="lista-grandes" class="lista"></div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>👯 Arquivos duplicados</h2><span class="espaco"></span><button class="sec pequeno" id="btn-arq-dup">🔍 Procurar</button></div>
+      <p class="dica">Compara o conteúdo de verdade (não só o nome). A cópia mais antiga de cada grupo fica desmarcada para ser mantida.</p>
+      <div id="lista-dup" class="lista"></div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>📥 Downloads velhos</h2><span class="espaco"></span><button class="sec pequeno" id="btn-arq-down">🔍 Procurar</button></div>
+      <p class="dica">Instaladores e compactados (.exe, .msi, .zip, .rar, .iso...) da pasta Downloads com mais de 30 dias.</p>
+      <div id="lista-down" class="lista"></div>
+    </div>
+  </section>
+
+  <!-- PROGRAMAS -->
+  <section class="tela oculto" id="tela-programas">
+    <h1>Programas</h1>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>📦 Pós-formatação</h2><span class="dica" id="pos-info"></span><span class="espaco"></span><button class="sec pequeno" id="btn-pos-ver">Ver o que já tenho</button></div>
+      <p class="sub">Acabou de formatar? Marque os programas e o XPC Booster instala tudo sozinho, um atrás do outro, sem precisar abrir site nem clicar em "Avançar".</p>
+      <div class="perfis" id="pos-kits"></div>
+      <div id="pos-grupos"></div>
+      <div class="acoes"><button class="prim" id="btn-pos-instalar">📦 Instalar marcados</button><button class="sec pequeno" id="btn-pos-limpar">Desmarcar tudo</button></div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>⬆️ Atualizar programas</h2><span class="espaco"></span><button class="sec pequeno" id="btn-prog-upd">🔍 Verificar atualizações</button></div>
+      <p class="sub">Programas desatualizados ficam mais lentos e menos seguros. O XPC Booster atualiza em segundo plano, sem você precisar abrir cada um.</p>
+      <div id="lista-upd" class="lista"></div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>🗑️ Desinstalar programas</h2><span class="espaco"></span><input id="prog-busca" placeholder="Buscar programa..."></div>
+      <p class="sub">Desinstala e depois procura as sobras (pastas e registros que ficam para trás) para você apagar.</p>
+      <div id="lista-prog" class="lista"></div>
+    </div>
+  </section>
+
+  <!-- INICIALIZAÇÃO -->  <section class="tela oculto" id="tela-inicializacao">
+    <h1>Programas na inicialização</h1>
+    <p class="sub">Menos programas abrindo junto com o Windows = PC liga mais rápido e sobra mais memória. Desligar aqui não desinstala nada.</p>
+    <div class="cartao"><div id="lista-inic" class="lista"></div></div>
+  </section>
+
+  <!-- APPS -->
+  <section class="tela oculto" id="tela-apps">
+    <h1>Apps pré-instalados</h1>
+    <p class="sub">Aplicativos que vêm com o Windows e quase ninguém usa. Só aparecem os que estão no seu PC. Dá para reinstalar pela Microsoft Store.</p>
+    <div class="cartao">
+      <div id="lista-apps" class="lista"></div>
+      <div class="acoes"><button class="perigo" id="btn-remover-apps">Remover marcados</button></div>
+    </div>
+  </section>
+
+  <!-- FERRAMENTAS -->
+  <section class="tela oculto" id="tela-ferramentas">
+    <h1>Ferramentas</h1>
+    <p class="sub">Manutenção e reparos do Windows com um clique.</p>
+    <div class="grade" id="grade-ferr"></div>
+  </section>
+
+  <!-- SOBRE -->
+  <section class="tela oculto" id="tela-sobre">
+    <h1>XPC <span class="neon">Booster</span></h1>
+    <div class="cartao">
+      <p>Versão <b id="versao">1.0.0</b> — fabricado por <b>Xerife Tech</b>.</p>
+      <p class="sub">Otimização, limpeza e drivers para Windows 10 e 11. Todas as otimizações são reversíveis e ficam registradas em <code>C:\ProgramData\XPC Booster</code>.</p>
+      <label class="chave"><input type="checkbox" id="cfg-ponto"> Criar ponto de restauração antes de cada otimização</label>
+      <h2>🗓️ Manutenção automática semanal</h2>
+      <p class="sub">Uma vez por semana o XPC Booster faz sozinho a limpeza segura (temporários, cache, sobras de atualizações) e o check-up de saúde, e avisa no canto da tela.</p>
+      <div class="acoes">
+        <label class="chave"><input type="checkbox" id="manut-ligada"> Ligada</label>
+        <select id="manut-dia"><option value="Sunday">Domingo</option><option value="Monday">Segunda</option><option value="Tuesday">Terça</option><option value="Wednesday">Quarta</option><option value="Thursday">Quinta</option><option value="Friday">Sexta</option><option value="Saturday">Sábado</option></select>
+        <select id="manut-hora"><option>09:00</option><option selected>12:00</option><option>15:00</option><option>18:00</option><option>21:00</option></select>
+        <span class="dica" id="manut-info"></span>
+      </div>
+      <div class="acoes"><button class="prim" id="btn-canal">▶ Canal Xerife Tech no YouTube</button></div>
+    </div>
+  </section>
+</main>
+
+<div class="teste-tela oculto" id="teste-tela">
+  <div class="teste-caixa">
+    <div class="padrao-teste"><i></i><i></i><i></i></div>
+    <h1><span class="neon" id="teste-hz">-- Hz</span></h1>
+    <p id="teste-msg">A tela está normal? Sem piscar, sem tela preta e sem os quadrados pulando?</p>
+    <div class="contagem"><b id="teste-seg">15</b><small>segundos para voltar sozinho</small></div>
+    <div class="acoes centro" id="teste-acoes"></div>
+  </div>
+</div>
+<div class="status oculto" id="status"><span class="giro"></span><span id="status-texto">Trabalhando...</span></div>
+<div class="toasts" id="toasts"></div>
+<div class="modal oculto" id="modal"><div class="modal-caixa"><h2 id="modal-titulo"></h2><div id="modal-corpo"></div><div class="acoes" id="modal-acoes"></div></div></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

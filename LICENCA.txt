@@ -1,0 +1,17 @@
+XPC Booster — Licença de uso
+Copyright (c) 2026 Xerife Tech · youtube.com/@xerifetech
+
+O XPC Booster é GRATUITO.
+
+Você pode:
+  • usar em quantos computadores quiser, em casa ou no trabalho;
+  • compartilhar o instalador ou a versão portátil, sem modificar os arquivos,
+    desde que mantenha o crédito "Criado por Xerife Tech".
+
+Você não pode:
+  • vender o XPC Booster, cobrar por ele ou incluí-lo em pacotes pagos;
+  • distribuir versões modificadas como se fossem a original.
+
+O programa é fornecido "como está", sem garantias de qualquer tipo. Todas as
+otimizações podem ser desfeitas pelo próprio programa, mas o uso é por sua conta:
+o autor não se responsabiliza por danos ou perda de dados.

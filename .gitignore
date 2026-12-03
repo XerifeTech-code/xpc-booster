@@ -1,0 +1,11 @@
+# gerados pelo build.bat (os .exe vão para a página de Releases)
+node_modules/
+dist/
+*.log
+build/ultimo-build.log
+
+# material do artigo do site (imagens grandes e prints de trabalho)
+artigo/
+
+# configurações locais
+.claude/

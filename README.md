@@ -6,11 +6,11 @@
 
 <p align="center">
   <b>Otimize o PC com 1 clique e desfaça quando quiser.</b><br>
-  Check-up de saúde, 56 otimizações explicadas, limpeza, drivers, overclock de tela, Turbo de jogo e muito mais, tudo em português.
+  Check-up de saúde, 77 otimizações explicadas, limpeza, drivers, overclock de tela, Turbo de jogo e muito mais, tudo em português.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-1.3.0-22E1FF?style=for-the-badge" alt="Versão 1.3.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-1.4.0-22E1FF?style=for-the-badge" alt="Versão 1.4.0">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2B2B2B?style=for-the-badge&logo=windows" alt="Windows 10 e 11">
   <img src="https://img.shields.io/badge/idioma-pt--BR-3DFF9A?style=for-the-badge" alt="Português do Brasil">
   <img src="https://img.shields.io/badge/pre%C3%A7o-gr%C3%A1tis-FFD34D?style=for-the-badge" alt="Grátis">
@@ -28,6 +28,7 @@
 
 ## Sumário
 - [O que é](#o-que-é)
+- [Abrir com 1 comando](#abrir-com-1-comando)
 - [Download e instalação](#download-e-instalação)
 - [Recursos](#recursos)
 - [Tour com imagens](#tour-com-imagens)
@@ -45,6 +46,27 @@ O **XPC Booster** é um otimizador para Windows 10 e 11 feito pela **Xerife Tech
 
 Ele se adapta ao computador: descobre se o Windows está em SSD ou HD, se é notebook ou desktop, qual a placa de vídeo e a marca do aparelho, e só mostra o que serve para aquela máquina.
 
+## Abrir com 1 comando
+
+Em qualquer PC com Windows 10 ou 11: abra o **PowerShell** (botão direito no Iniciar › Terminal) e cole:
+
+```powershell
+iex(irm xerifetech.com/xpc)
+```
+
+(Sem a barra reta `|`, que é difícil de achar em muitos teclados. Quem preferir, o formato `irm xerifetech.com/xpc | iex` faz a mesma coisa.)
+
+O comando baixa a versão portátil **mais nova** daqui do GitHub, confere o arquivo com o **SHA-256 oficial** publicado na release e abre o XPC Booster (clique em **Sim** no aviso do Windows). Na próxima vez ele reaproveita o arquivo se ainda for a versão mais nova. Nada fica instalado.
+
+Se o site estiver fora do ar, use o endereço direto do GitHub:
+
+```powershell
+iex(irm https://raw.githubusercontent.com/XerifeTech-code/xpc-booster/main/xpc.ps1)
+```
+
+Quer baixar o instalador em vez do portátil? Rode antes `$env:XPC_INSTALAR=1`.
+O código do comando está em [xpc.ps1](xpc.ps1): leia antes de rodar, se preferir.
+
 ## Download e instalação
 
 | Arquivo | Para quem |
@@ -59,8 +81,8 @@ Ele se adapta ao computador: descobre se o Windows está em SSD ou HD, se é not
 ## Recursos
 
 - **Check-up de saúde** com nota de 0 a 100: discos (SMART), espaço, memória, bateria, temperatura, drivers com erro, travamentos, antivírus, firewall e atualizações. Itens podem ser ignorados.
-- **56 otimizações** em perfis Recomendado, Jogos e Máximo, com cópia de segurança e ponto de restauração.
-- **Limpeza da placa de vídeo** (NVIDIA, AMD e Intel) e correção de tela piscando (MPO).
+- **77 otimizações** em perfis Recomendado, Jogos e Máximo, com cópia de segurança e ponto de restauração, incluindo opcionais avançados para deixar o Windows mais leve (menos processos svchost, memória, timer de jogos, VBS, NVMe nativo e mais).
+- **Aba Placa de vídeo:** debloat e ajustes para AMD, NVIDIA e Intel (telemetria, apps extras, overlay, ULPS, MPO), limpar cache de sombreadores e reiniciar o driver de vídeo.
 - **Limpeza do sistema** (13 categorias) e **arquivos grandes, duplicados e downloads velhos**, sempre para a Lixeira.
 - **Central de Drivers** com busca e instalação.
 - **Tela:** overclock de Hz com teste que volta sozinho em 15 s, "achar o máximo sozinho" e ajuste de cor.

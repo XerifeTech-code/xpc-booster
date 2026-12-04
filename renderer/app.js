@@ -60,7 +60,7 @@ const carregadas = new Set();
 function irPara(tela) {
   document.querySelectorAll('.nav').forEach((b) => b.classList.toggle('ativo', b.dataset.tela === tela));
   document.querySelectorAll('.tela').forEach((s) => s.classList.toggle('oculto', s.id !== `tela-${tela}`));
-  if (!carregadas.has(tela)) { carregadas.add(tela); ({ otimizar: telaOtimizar, limpeza: telaLimpeza, inicializacao: telaInic, apps: telaApps, tela: telaTela, jogos: telaJogos, velocidade: telaVelocidade, arquivos: telaArquivos, programas: telaProgramas, ferramentas: telaFerr, sobre: telaSobre }[tela] || (() => {}))(); }
+  if (!carregadas.has(tela)) { carregadas.add(tela); ({ otimizar: telaOtimizar, limpeza: telaLimpeza, inicializacao: telaInic, apps: telaApps, tela: telaTela, gpu: telaGpu, jogos: telaJogos, velocidade: telaVelocidade, arquivos: telaArquivos, programas: telaProgramas, ferramentas: telaFerr, sobre: telaSobre }[tela] || (() => {}))(); }
 }
 document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.tela)));
 $('#link-canal').addEventListener('click', (e) => { e.preventDefault(); api.abrirCanal(); });
@@ -173,6 +173,7 @@ async function telaOtimizar() {
 function desenharLista() {
   const marcados = new Set([...document.querySelectorAll('#lista-otim input:checked')].map((i) => i.value));
   $('#lista-otim').innerHTML = CAT.categorias.map((cat) => {
+    if (cat.id === 'gpu') return '<p class="dica">🎴 Os ajustes da placa de vídeo ficam na aba <b>Placa de vídeo</b>.</p>';
     const itens = CAT.itens.filter((i) => i.cat === cat.id);
     if (!itens.length) return '';
     return `<div class="grupo"><div class="grupo-titulo">${cat.icone} ${esc(cat.nome)}<button data-cat="${cat.id}">marcar todos</button></div>` +
@@ -212,6 +213,7 @@ async function aplicar(ids) {
   if (falhas.length) console.warn(falhas);
   await atualizarNota();
   if (carregadas.has('otimizar')) desenharLista();
+  if (carregadas.has('gpu')) desenharGpu();
   if (r.reinicio) perguntarReinicio('Algumas otimizações só fazem efeito completo depois de reiniciar o computador.');
 }
 
@@ -764,5 +766,60 @@ async function manutSalvar() {
   manutCarregar();
 }
 ['#manut-ligada', '#manut-dia', '#manut-hora'].forEach((s) => $(s).addEventListener('change', manutSalvar));
+
+// ───────── placa de vídeo
+const MARCAS = [['amd', 'AMD (Radeon)', /amd|radeon|ati /i], ['nvidia', 'NVIDIA (GeForce)', /nvidia|geforce|quadro|rtx/i], ['intel', 'Intel', /intel/i]];
+async function telaGpu() {
+  if (!CAT) CAT = await api.catalogo();
+  if (!INFO) INFO = await api.info();
+  const gpus = INFO.gpus || [];
+  $('#gpu-placas').innerHTML = gpus.map((g) => { const m = MARCAS.find((x) => x[2].test(g)); return `<div class="mini gpu-card"><span class="gpu-marca ${m ? m[0] : 'outra'}">${m ? m[0].toUpperCase() : 'GPU'}</span><b>${esc(g)}</b></div>`; }).join('') || '<p class="dica">Nenhuma placa de vídeo encontrada.</p>';
+  desenharGpu();
+}
+function desenharGpu() {
+  const gpus = (INFO && INFO.gpus) || [];
+  const todas = $('#gpu-todas').checked;
+  const lista = CAT.gpuTodos || CAT.itens.filter((i) => i.cat === 'gpu');
+  const marcados = new Set([...document.querySelectorAll('#gpu-lista input:checked')].map((i) => i.value));
+  const grupos = [...MARCAS.map(([id, nome, re]) => ({ id, nome, tem: gpus.some((g) => re.test(g)) })), { id: null, nome: 'Qualquer placa de vídeo', tem: true }];
+  $('#gpu-lista').innerHTML = grupos.map((g) => {
+    const itens = lista.filter((i) => (i.requer || null) === g.id);
+    if (!itens.length || (!g.tem && !todas)) return '';
+    return `<div class="grupo ${g.tem ? '' : 'indisponivel'}"><div class="grupo-titulo">${g.id ? `<span class="gpu-marca ${g.id}">${g.id.toUpperCase()}</span>` : '🎴'} ${esc(g.nome)}${g.tem ? '' : ' — não encontrada neste PC'}</div>` +
+      itens.map((i) => {
+        const feito = CAT.aplicados.includes(i.id);
+        return `<label class="item"><input type="checkbox" value="${i.id}" ${g.tem ? '' : 'disabled'} ${marcados.has(i.id) ? 'checked' : ''}>
+          <div><b>${esc(i.nome)}</b><p>${esc(i.desc)}</p></div>
+          <div class="selos">${feito ? (CAT.doXPC.includes(i.id) ? '<span class="selo ok">✔ aplicado</span>' : '<span class="selo ok">✔ já ativo</span>') : ''}${i.nivel === 'avancado' ? '<span class="selo av">avançado</span>' : ''}${i.reinicio ? '<span class="selo rei">pede reinício</span>' : ''}</div></label>`;
+      }).join('') + '</div>';
+  }).join('');
+}
+$('#gpu-todas').addEventListener('change', desenharGpu);
+$('#btn-gpu-aplicar').addEventListener('click', () => {
+  const ids = [...document.querySelectorAll('#gpu-lista input:checked')].map((i) => i.value);
+  if (!ids.length) { toast('Marque pelo menos um ajuste da placa de vídeo.', true); return; }
+  aplicar(ids);
+});
+$('#btn-gpu-desfazer').addEventListener('click', async () => {
+  const ids = [...document.querySelectorAll('#gpu-lista input:checked')].map((i) => i.value).filter((id) => CAT.doXPC.includes(id));
+  if (!ids.length) { toast('Nenhum dos marcados foi aplicado pelo XPC Booster.', true); return; }
+  await desfazer(ids);
+  desenharGpu();
+});
+$('#btn-gpu-shaders').addEventListener('click', async () => {
+  trabalhando('Limpando o cache de sombreadores...');
+  const r = await api.limpeza('limpar', ['shaders']);
+  trabalhando('');
+  const lib = r.ok ? r.resultados.reduce((s, x) => s + (Number(x.liberado) || 0), 0) : 0;
+  toast(r.ok ? `🧽 Cache de sombreadores limpo: ${fmtBytes(lib)} liberados.` : 'Não foi possível limpar.', !r.ok);
+});
+$('#btn-gpu-reiniciar').addEventListener('click', async () => {
+  const ok = await modal('Reiniciar o driver de vídeo?', '<p class="sub">A tela vai ficar preta e piscar por alguns segundos. Salve o que estiver fazendo antes.</p>', [['Cancelar', false], ['Reiniciar driver', true, 'prim']]);
+  if (!ok) return;
+  trabalhando('Reiniciando o driver de vídeo...');
+  const r = await api.ferramenta('reiniciar_video');
+  trabalhando('');
+  toast(r && r.msg ? r.msg : 'Concluído.', !(r && r.ok));
+});
 
 telaInicio();

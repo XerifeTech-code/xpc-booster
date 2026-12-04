@@ -40,6 +40,10 @@ New-Item -ItemType Directory -Force $tmp | Out-Null
 Copy-Item $inst (Join-Path $tmp "XPC-Booster-Instalador.exe") -Force
 Copy-Item $port (Join-Path $tmp "XPC-Booster-Portatil.exe") -Force
 $a1 = Join-Path $tmp "XPC-Booster-Instalador.exe"; $a2 = Join-Path $tmp "XPC-Booster-Portatil.exe"
+# SHA-256 publicado junto: o comando 'iex(irm xerifetech.com/xpc)' confere o arquivo antes de abrir
+$s1 = "$a1.sha256"; $s2 = "$a2.sha256"
+[IO.File]::WriteAllText($s1, ((Get-FileHash $a1 -Algorithm SHA256).Hash + "  XPC-Booster-Instalador.exe`n"))
+[IO.File]::WriteAllText($s2, ((Get-FileHash $a2 -Algorithm SHA256).Hash + "  XPC-Booster-Portatil.exe`n"))
 
 $notas = @"
 ## XPC Booster $Versao
@@ -58,8 +62,8 @@ Criado por **Xerife Tech** · https://www.youtube.com/@xerifetech
 "@
 $tag = "v$Versao"
 gh release view $tag --repo "$login/$Repo" 2>$null | Out-Null
-if ($LASTEXITCODE -eq 0) { gh release upload $tag $a1 $a2 --repo "$login/$Repo" --clobber }
-else { $nf = Join-Path $tmp "notas.md"; [IO.File]::WriteAllText($nf, $notas, (New-Object Text.UTF8Encoding $false)); gh release create $tag $a1 $a2 --repo "$login/$Repo" --title "XPC Booster $Versao" --notes-file $nf --latest }
+if ($LASTEXITCODE -eq 0) { gh release upload $tag $a1 $a2 $s1 $s2 --repo "$login/$Repo" --clobber }
+else { $nf = Join-Path $tmp "notas.md"; [IO.File]::WriteAllText($nf, $notas, (New-Object Text.UTF8Encoding $false)); gh release create $tag $a1 $a2 $s1 $s2 --repo "$login/$Repo" --title "XPC Booster $Versao" --notes-file $nf --latest }
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 
 "PRONTO: https://github.com/$login/$Repo"

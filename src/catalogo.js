@@ -14,7 +14,8 @@ const TODOS = ['recomendado', 'jogos', 'maximo'];
 const CATEGORIAS = [
   { id: 'desempenho', nome: 'Desempenho', icone: '⚡' },
   { id: 'jogos', nome: 'Jogos', icone: '🎮' },
-  { id: 'gpu', nome: 'Placa de vídeo (limpeza)', icone: '🎴' },
+  { id: 'gpu', nome: 'Placa de vídeo', icone: '🎴' },
+  { id: 'leveza', nome: 'Windows mais leve (avançado)', icone: '🪶' },
   { id: 'interface', nome: 'Windows e Explorador', icone: '🗂️' },
   { id: 'privacidade', nome: 'Privacidade e anúncios', icone: '🛡️' },
   { id: 'servicos', nome: 'Serviços', icone: '⚙️' },
@@ -177,7 +178,7 @@ if ($n) { powercfg -delete $n 2>$null | Out-Null }`,
     id: 'gpu_amd', cat: 'gpu', nivel: 'seguro', perfis: TODOS, requer: 'amd',
     nome: 'AMD: sem telemetria e programas extras',
     desc: 'Desliga o programa de experiência do usuário (envio de dados), o atualizador do AMD Link, a supressão de ruído abrindo com o Windows e o instalador em segundo plano. Driver, Adrenalin e FreeSync continuam funcionando.',
-    tarefas: ['AMDLinkUpdate', 'AMDInstallLauncher', '*User Experience Program*', 'AUEP*'],
+    tarefas: ['AMDLinkUpdate', 'AMDInstallLauncher', 'AMDRyzenMasterSDKTask', '*User Experience Program*', 'AUEP*'],
     inicio: ['AMDNoiseSuppression'],
     svcs: [['AUEPLauncher', 'Disabled'], ['AMD Crash Defender Service', 'Manual']],
   },
@@ -201,6 +202,57 @@ if ($n) { powercfg -delete $n 2>$null | Out-Null }`,
     desc: 'Desliga a sobreposição de planos do Windows (MPO), conhecida por causar piscadas, tela preta rápida e travadinhas em jogos com janela e vídeos. Use se tiver esses sintomas.',
     regs: [['HKLM:\\SOFTWARE\\Microsoft\\Windows\\Dwm', 'OverlayTestMode', 5, 'DWord']],
     reinicio: true,
+  },
+
+  {
+    id: 'gpu_amd_eventos', cat: 'gpu', nivel: 'avancado', perfis: [], requer: 'amd',
+    nome: 'AMD: "External Events" só quando precisar',
+    desc: 'Coloca o serviço AMD External Events em manual. Ele só é necessário para FreeSync e teclas de atalho de vídeo: deixe como está se o seu monitor tem FreeSync.',
+    svcs: [['AMD External Events Utility', 'Manual']],
+  },
+  {
+    id: 'gpu_amd_ulps', cat: 'gpu', nivel: 'avancado', perfis: [], requer: 'amd',
+    nome: 'AMD: placa dedicada sem "sono profundo" (ULPS)',
+    desc: 'Em notebooks com duas placas AMD e em PCs com CrossFire, o ULPS desliga a placa dedicada e causa travadinhas ao acordá-la. Desligar deixa a resposta mais rápida, com um pouco mais de consumo.',
+    aplicar: String.raw`
+$cls = 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}'
+foreach ($k in (Get-ChildItem $cls -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^\d{4}$' })) {
+    $p = Get-ItemProperty $k.PSPath -ErrorAction SilentlyContinue
+    if ($p.ProviderName -match 'AMD|ATI|Advanced Micro' -and ($p.PSObject.Properties.Name -contains 'EnableUlps')) { DefReg ('HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\' + $k.PSChildName) 'EnableUlps' 0 'DWord' }
+}`,
+    reinicio: true,
+  },
+  {
+    id: 'gpu_nvidia_extras', cat: 'gpu', nivel: 'seguro', perfis: TODOS, requer: 'nvidia',
+    nome: 'NVIDIA: sem tarefas extras do NVIDIA app / GeForce Experience',
+    desc: 'Desliga as tarefas que ficam rodando para o NVIDIA app / GeForce Experience (verificação de bateria, inicializador e autoatualização) e coloca o contêiner deles em manual. O driver e o Painel de Controle da NVIDIA continuam iguais.',
+    tarefas: ['NvBatteryBoostCheckOnLogon*', 'NvNodeLauncher*', 'NVIDIA GeForce Experience SelfUpdate*', 'NvAppUpdate*'],
+    svcs: [['NvContainerLocalSystem', 'Manual']],
+  },
+  {
+    id: 'gpu_nvidia_overlay', cat: 'gpu', nivel: 'avancado', perfis: ['maximo'], requer: 'nvidia',
+    nome: 'NVIDIA: sem sobreposição e gravação em segundo plano',
+    desc: 'Desliga a sobreposição (Alt+Z) e a gravação instantânea do NVIDIA app / GeForce Experience, que gastam desempenho em jogos.',
+    regs: [
+      ['HKCU:\\Software\\NVIDIA Corporation\\Global\\ShadowPlay\\NVSPCAPS', 'IsShadowPlayEnabled', '00000000', 'Binary'],
+      ['HKCU:\\Software\\NVIDIA Corporation\\Global\\ShadowPlay\\NVSPCAPS', 'IsShadowPlayEnabledUser', '00000000', 'Binary'],
+    ],
+  },
+  {
+    id: 'gpu_intel_painel', cat: 'gpu', nivel: 'seguro', perfis: ['maximo'], requer: 'intel',
+    nome: 'Intel: painel gráfico não abre com o Windows',
+    desc: 'O Intel Graphics Command Center deixa de abrir junto com o Windows. Ele continua instalado e abre quando você clicar.',
+    aplicar: String.raw`
+$base = 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData'
+foreach ($pk in (Get-ChildItem $base -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like 'AppUp.IntelGraphicsExperience*' })) {
+    foreach ($st in (Get-ChildItem $pk.PSPath -ErrorAction SilentlyContinue)) { if ((Get-ItemProperty $st.PSPath -Name State -ErrorAction SilentlyContinue) -ne $null) { DefReg ($st.PSPath -replace '^Microsoft\.PowerShell\.Core\\Registry::HKEY_CURRENT_USER', 'HKCU:') 'State' 1 'DWord' } }
+}`,
+  },
+  {
+    id: 'gpu_prioridade_jogos', cat: 'gpu', nivel: 'seguro', perfis: ['jogos', 'maximo'],
+    nome: 'Placa de vídeo com prioridade para jogos',
+    desc: 'O Windows dá prioridade máxima da placa de vídeo para o jogo aberto (agendador multimídia). Vale para qualquer marca.',
+    regs: [['HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games', 'GPU Priority', 8, 'DWord']],
   },
 
   // ───────── Windows e Explorador
@@ -530,6 +582,167 @@ Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq
     ],
   },
 
+  // ───────── Windows mais leve (opcionais avançados)
+  {
+    id: 'svchost_agrupar', cat: 'leveza', nivel: 'avancado', perfis: ['maximo'], requer: 'ram8',
+    nome: 'Menos processos svchost (agrupar serviços)',
+    desc: 'Muda o limite SvcHostSplitThresholdInKB para 0x04000000 (64 GB). Com menos RAM que isso, o Windows junta os serviços em menos processos: costuma cair de ~80 para ~40 svchost. Se um serviço travar, ele leva o grupo junto.',
+    regs: [['HKLM:\\SYSTEM\\CurrentControlSet\\Control', 'SvcHostSplitThresholdInKB', 0x04000000, 'DWord']],
+    reinicio: true,
+  },
+  {
+    id: 'memoria_compressao', cat: 'leveza', nivel: 'avancado', perfis: ['maximo'], requer: 'ram16',
+    nome: 'Desligar a compressão de memória',
+    desc: 'Com 16 GB ou mais, o processador para de gastar tempo comprimindo a memória RAM. Em PCs com pouca RAM é melhor deixar ligada.',
+    aplicar: String.raw`
+$sm = Get-Service SysMain -ErrorAction SilentlyContinue
+$antesSm = if ($sm) { [string]$sm.StartType } else { '' }
+if ($sm -and $sm.StartType -eq 'Disabled') { Set-Service SysMain -StartupType Manual; Start-Service SysMain -ErrorAction SilentlyContinue }
+try { $m = Get-MMAgent; Guardar 'compressao' ([bool]$m.MemoryCompression); Disable-MMAgent -MemoryCompression -ErrorAction Stop } catch { Guardar 'compressao' $false }
+if ($antesSm -eq 'Disabled') { Stop-Service SysMain -Force -ErrorAction SilentlyContinue; Set-Service SysMain -StartupType Disabled }`,
+    desfazer: String.raw`
+if (Ler 'compressao') {
+    $sm = Get-Service SysMain -ErrorAction SilentlyContinue; $antes = [string]$sm.StartType
+    if ($antes -eq 'Disabled') { Set-Service SysMain -StartupType Manual; Start-Service SysMain -ErrorAction SilentlyContinue }
+    Enable-MMAgent -MemoryCompression -ErrorAction SilentlyContinue
+    if ($antes -eq 'Disabled') { Stop-Service SysMain -Force -ErrorAction SilentlyContinue; Set-Service SysMain -StartupType Disabled }
+}`,
+    reinicio: true,
+  },
+  {
+    id: 'nucleo_na_ram', cat: 'leveza', nivel: 'avancado', perfis: ['maximo'], requer: 'ram8',
+    nome: 'Núcleo do Windows sempre na RAM',
+    desc: 'O Windows não manda partes do próprio sistema para o disco (DisablePagingExecutive). Bom com 8 GB ou mais.',
+    regs: [['HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management', 'DisablePagingExecutive', 1, 'DWord']],
+    reinicio: true,
+  },
+  {
+    id: 'apps_segundo_plano', cat: 'leveza', nivel: 'avancado', perfis: ['maximo'],
+    nome: 'Apps da Loja sem rodar em segundo plano',
+    desc: 'Fecha de vez os apps da Microsoft Store quando você não está usando. Atenção: apps da Loja (como WhatsApp da Store) podem deixar de avisar mensagens com eles fechados.',
+    regs: [
+      ['HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy', 'LetAppsRunInBackground', 2, 'DWord'],
+      ['HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications', 'GlobalUserDisabled', 1, 'DWord'],
+    ],
+  },
+  {
+    id: 'timer_jogos', cat: 'jogos', nivel: 'avancado', perfis: ['jogos', 'maximo'],
+    nome: 'Timer de alta precisão para jogos',
+    desc: 'Deixa os jogos pedirem um relógio mais preciso ao Windows 11 (GlobalTimerResolutionRequests). Menos atraso de entrada e quadros mais regulares.',
+    regs: [['HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel', 'GlobalTimerResolutionRequests', 1, 'DWord']],
+    reinicio: true,
+  },
+  {
+    id: 'nucleos_ativos', cat: 'desempenho', nivel: 'avancado', perfis: ['jogos', 'maximo'],
+    nome: 'Todos os núcleos acordados na tomada',
+    desc: 'Desliga o "estacionamento" de núcleos do processador no plano de energia atual, só na tomada. O processador responde mais rápido; na bateria nada muda.',
+    aplicar: String.raw`
+$g = [regex]::Match((powercfg /getactivescheme | Out-String), '[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}').Value
+$k = "HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\$g\54533251-82be-4824-96c1-47b60b740d00\0cc5b647-c1df-4637-891a-dec35c318583"
+Guardar 'plano' $g
+Guardar 'antes' ((Get-ItemProperty $k -Name ACSettingIndex -ErrorAction SilentlyContinue).ACSettingIndex)
+powercfg -setacvalueindex $g SUB_PROCESSOR CPMINCORES 100 | Out-Null
+powercfg -setactive $g | Out-Null`,
+    desfazer: String.raw`
+$g = Ler 'plano'; $a = Ler 'antes'; if ($a -eq $null) { $a = 10 }
+if ($g) { powercfg -setacvalueindex $g SUB_PROCESSOR CPMINCORES $a | Out-Null; powercfg -setactive $g | Out-Null }`,
+  },
+  {
+    id: 'reservado_off', cat: 'discos', nivel: 'avancado', perfis: ['maximo'],
+    nome: 'Liberar o "armazenamento reservado" (~7 GB)',
+    desc: 'O Windows guarda cerca de 7 GB do disco só para atualizações. Desligar devolve esse espaço; as atualizações passam a usar o espaço livre normal.',
+    aplicar: String.raw`
+Guardar 'antes' ((DISM /Online /Get-ReservedStorageState 2>&1 | Out-String) -match 'Enabled|Habilitado|Ativado')
+$r = DISM /Online /Set-ReservedStorageState /State:Disabled 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) { throw "o Windows recusou agora (provavelmente há atualização pendente: reinicie e tente de novo)" }`,
+    desfazer: String.raw`if (Ler 'antes') { DISM /Online /Set-ReservedStorageState /State:Enabled | Out-Null }`,
+  },
+  {
+    id: 'ssd_cache_gravacao', cat: 'discos', nivel: 'avancado', perfis: [], requer: 'notebook',
+    nome: 'SSD gravando mais rápido (cache sem liberação forçada)',
+    desc: 'O SSD confia no próprio cache de gravação. Fica mais rápido em cópias e instalações. Só para notebook: a bateria evita perda de dados se a energia cair.',
+    aplicar: String.raw`
+foreach ($d in (Get-CimInstance Win32_DiskDrive)) {
+    $pd = Get-PhysicalDisk -ErrorAction SilentlyContinue | Where-Object { [string]$_.DeviceId -eq [string]$d.Index }
+    if ($pd.BusType -eq 'NVMe' -or [string]$pd.MediaType -eq 'SSD') {
+        $k = "HKLM:\SYSTEM\CurrentControlSet\Enum\$($d.PNPDeviceID)\Device Parameters\Disk"
+        DefReg $k 'UserWriteCacheSetting' 1 'DWord'
+        DefReg $k 'CacheIsPowerProtected' 1 'DWord'
+    }
+}`,
+    reinicio: true,
+  },
+  {
+    id: 'hd_sem_indexacao', cat: 'discos', nivel: 'seguro', perfis: ['maximo'],
+    nome: 'HDs sem indexação da busca',
+    desc: 'Para de indexar discos mecânicos (HD), que são lentos para isso. O SSD continua indexado.',
+    aplicar: String.raw`
+$feitos = @()
+foreach ($v in (Get-CimInstance Win32_Volume | Where-Object { $_.DriveLetter -and $_.DriveType -eq 3 -and $_.IndexingEnabled })) {
+    $l = $v.DriveLetter.TrimEnd(':')
+    $tipo = try { (Get-Partition -DriveLetter $l -ErrorAction Stop | Get-Disk | ForEach-Object { $n = $_.Number; Get-PhysicalDisk | Where-Object { [string]$_.DeviceId -eq [string]$n } } | Select-Object -First 1) } catch { $null }
+    if ($tipo -and [string]$tipo.MediaType -eq 'HDD') { Set-CimInstance -InputObject $v -Property @{ IndexingEnabled = $false }; $feitos += $v.DriveLetter }
+}
+Guardar 'volumes' $feitos`,
+    desfazer: String.raw`
+foreach ($l in @(Ler 'volumes')) { if (-not $l) { continue }; $v = Get-CimInstance Win32_Volume -Filter ("DriveLetter='" + $l + "'"); if ($v) { Set-CimInstance -InputObject $v -Property @{ IndexingEnabled = $true } } }`,
+  },
+  {
+    id: 'discos_semanal', cat: 'discos', nivel: 'seguro', perfis: TODOS,
+    nome: 'Otimização semanal dos discos ligada',
+    desc: 'Garante que o Windows faça TRIM no SSD e desfragmente o HD uma vez por semana, sozinho.',
+    aplicar: String.raw`
+$t = Get-ScheduledTask -TaskPath '\Microsoft\Windows\Defrag\' -TaskName 'ScheduledDefrag' -ErrorAction SilentlyContinue
+if ($t) { Guardar 'antes' ([string]$t.State); Enable-ScheduledTask -TaskPath '\Microsoft\Windows\Defrag\' -TaskName 'ScheduledDefrag' | Out-Null }`,
+    desfazer: String.raw`if ((Ler 'antes') -eq 'Disabled') { Disable-ScheduledTask -TaskPath '\Microsoft\Windows\Defrag\' -TaskName 'ScheduledDefrag' | Out-Null }`,
+  },
+  {
+    id: 'atualizadores_fundo', cat: 'leveza', nivel: 'avancado', perfis: ['maximo'],
+    nome: 'Atualizadores do Edge e do Office só quando abrir',
+    desc: 'Desliga as tarefas que atualizam o Edge e o Office escondido, várias vezes por dia. Eles continuam se atualizando quando você abre o programa.',
+    tarefas: ['MicrosoftEdgeUpdateTaskMachineCore*', 'MicrosoftEdgeUpdateTaskMachineUA*', 'Office Automatic Updates 2.0', 'OfficeTelemetryAgentLogOn2016', 'OfficeTelemetryAgentFallBack2016', 'Office Feature Updates', 'Office Feature Updates Logon'],
+    svcs: [['edgeupdate', 'Manual'], ['edgeupdatem', 'Manual']],
+  },
+  {
+    id: 'servicos_extras2', cat: 'servicos', nivel: 'avancado', perfis: ['maximo'],
+    nome: 'Mais serviços em manual (área de trabalho remota e afins)',
+    desc: 'Plataforma de Dispositivos Conectados, Logon Secundário e os serviços de Área de Trabalho Remota só abrem quando algo precisar. Bluetooth e impressora não são tocados.',
+    svcs: [['CDPSvc', 'Manual'], ['seclogon', 'Manual'], ['TermService', 'Manual'], ['SessionEnv', 'Manual'], ['UmRdpService', 'Manual']],
+  },
+  {
+    id: 'vbs_off', cat: 'leveza', nivel: 'avancado', perfis: [],
+    nome: 'Desligar a segurança baseada em virtualização (VBS)',
+    desc: 'Dá mais FPS em jogos (5 a 10% em muitos PCs). Reduz uma camada de proteção do Windows contra ataques avançados. O WSL e máquinas virtuais continuam funcionando.',
+    regs: [
+      ['HKLM:\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard', 'EnableVirtualizationBasedSecurity', 0, 'DWord'],
+      ['HKLM:\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity', 'Enabled', 0, 'DWord'],
+    ],
+    reinicio: true,
+  },
+  {
+    id: 'spectre_off', cat: 'leveza', nivel: 'avancado', perfis: [],
+    nome: 'Desligar as proteções Spectre/Meltdown (ARRISCADO)',
+    desc: 'Pode dar alguns % a mais de desempenho em processadores antigos, mas deixa o PC vulnerável a ataques conhecidos pela internet. Use só se souber o que está fazendo.',
+    regs: [
+      ['HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management', 'FeatureSettingsOverride', 3, 'DWord'],
+      ['HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management', 'FeatureSettingsOverrideMask', 3, 'DWord'],
+    ],
+    reinicio: true,
+  },
+  {
+    id: 'nvme_nativo', cat: 'leveza', nivel: 'avancado', perfis: [], requer: 'ssd',
+    nome: 'Driver NVMe novo do Windows (EXPERIMENTAL)',
+    desc: 'Liga o driver NVMe nativo que a Microsoft lançou para o Windows Server 2025: mais leituras por segundo em SSD NVMe. Experimental: alguns programas de SSD deixam de reconhecer o disco. Não liga se o disco estiver criptografado (BitLocker).',
+    aplicar: String.raw`
+$cript = $false
+try { $bl = Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop; $cript = ($bl.ProtectionStatus -eq 'On' -or $bl.VolumeStatus -ne 'FullyDecrypted') } catch { $cript = ((manage-bde -status $env:SystemDrive 2>&1 | Out-String) -match 'Protection On|Proteção Ativada|Proteção ativada') }
+if ($cript) { throw 'o disco do Windows está criptografado: por segurança este item não foi aplicado' }
+$fo = 'HKLM:\SYSTEM\CurrentControlSet\Policies\Microsoft\FeatureManagement\Overrides'
+DefReg $fo '735209102' 1 'DWord'; DefReg $fo '1853569164' 1 'DWord'; DefReg $fo '156965516' 1 'DWord'
+foreach ($m in 'Minimal', 'Network') { DefReg "HKLM:\SYSTEM\CurrentControlSet\Control\SafeBoot\$m\{75416E63-5912-4DFA-AE8F-3EFACCAFFB14}" '(default)' 'Storage Disks' 'String' }`,
+    reinicio: true,
+  },
+
   // ───────── Atualizações
   {
     id: 'sem_reinicio_auto', cat: 'atualizacoes', nivel: 'seguro', perfis: TODOS,
@@ -566,6 +779,8 @@ function filtrar(info) {
       case 'win11': return !!(info && info.win11);
       case 'ram8': return !!(info && info.ramGB >= 7.5);
       case 'desktop': return !(info && info.notebook);
+      case 'notebook': return !!(info && info.notebook);
+      case 'ram16': return !!(info && info.ramGB >= 15);
       case 'nvidia': return temGpu(info, /nvidia|geforce|quadro|rtx/i);
       case 'amd': return temGpu(info, /amd|radeon|ati /i);
       case 'intel': return temGpu(info, /intel/i);
@@ -581,7 +796,7 @@ function filtrar(info) {
 
 // Versão sem os scripts, para mandar à interface
 function resumo(it) {
-  return { id: it.id, cat: it.cat, nome: it.nome, desc: it.desc, nivel: it.nivel, perfis: it.perfis, reinicio: !!it.reinicio };
+  return { id: it.id, cat: it.cat, nome: it.nome, desc: it.desc, nivel: it.nivel, perfis: it.perfis, reinicio: !!it.reinicio, requer: it.requer || null };
 }
 
 module.exports = { CATEGORIAS, ITENS, PERFIS, filtrar, resumo };

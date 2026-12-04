@@ -232,3 +232,10 @@ select, #prog-busca { background: var(--fundo); color: var(--texto); border: 1px
 .pos-item small { color: var(--suave); font-size: 11.5px; }
 .pos-item em { font-style: normal; color: var(--verde); font-size: 11px; white-space: nowrap; }
 .pos-item.tem { opacity: .6; cursor: default; }
+
+/* placa de vídeo */
+.gpu-card { display: flex; gap: 12px; align-items: center; }
+.gpu-marca { font-weight: 800; font-size: 13px; padding: 4px 10px; border-radius: 8px; color: #04121a; }
+.gpu-marca.amd { background: #ff4d4d; color: #fff; } .gpu-marca.nvidia { background: #76b900; } .gpu-marca.intel { background: #0aa2ff; } .gpu-marca.outra { background: var(--suave); }
+.grupo.indisponivel { opacity: .45; }
+.grupo.indisponivel .item { cursor: not-allowed; }

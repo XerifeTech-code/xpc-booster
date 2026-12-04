@@ -20,6 +20,7 @@
     <button class="nav" data-tela="arquivos">📂 Arquivos</button>
     <button class="nav" data-tela="programas">🗂️ Programas</button>
     <button class="nav" data-tela="drivers">🧩 Drivers</button>
+    <button class="nav" data-tela="gpu">🎴 Placa de vídeo</button>
     <button class="nav" data-tela="tela">🖥️ Tela</button>
     <button class="nav" data-tela="jogos">🎮 Jogos</button>
     <button class="nav" data-tela="velocidade">📈 Velocidade</button>
@@ -78,6 +79,28 @@
       <button class="perigo" id="btn-desfazer-tudo">Desfazer tudo</button>
       <button class="sec" id="btn-desfazer">Desfazer marcados</button>
       <button class="prim" id="btn-aplicar">Aplicar marcados</button>
+    </div>
+  </section>
+
+  <!-- PLACA DE VÍDEO -->
+  <section class="tela oculto" id="tela-gpu">
+    <h1>Placa de vídeo</h1>
+    <p class="sub">Limpeza (debloat) e ajustes para AMD, NVIDIA e Intel. Tira telemetria e programas extras do fabricante sem mexer no driver: cores, FreeSync/G-Sync e o painel continuam funcionando. Tudo pode ser desfeito.</p>
+    <div class="grade" id="gpu-placas"></div>
+    <div id="gpu-lista"></div>
+    <div class="cartao">
+      <h2>🛠️ Ferramentas da placa de vídeo</h2>
+      <div class="acoes">
+        <button class="sec" id="btn-gpu-shaders">🧽 Limpar cache de sombreadores</button>
+        <button class="sec" id="btn-gpu-reiniciar">🔄 Reiniciar o driver de vídeo</button>
+      </div>
+      <p class="dica">Limpar o cache resolve travadas depois de atualizar o driver (o primeiro carregamento dos jogos fica um pouco mais lento). Reiniciar o driver faz a tela piscar por alguns segundos e resolve imagem travada ou estranha.</p>
+    </div>
+    <div class="barra-acoes">
+      <label class="chave"><input type="checkbox" id="gpu-todas"> Mostrar opções de todas as marcas</label>
+      <span class="espaco"></span>
+      <button class="sec" id="btn-gpu-desfazer">Desfazer marcados</button>
+      <button class="prim" id="btn-gpu-aplicar">Aplicar marcados</button>
     </div>
   </section>
 

@@ -88,6 +88,16 @@ $mb = [math]::Max(0, [math]::Round(($depois - $antes) / 1024))
 Fim @{ ok = $true; msg = "Memória liberada: $mb MB." }`,
   },
   {
+    id: 'reiniciar_video', nome: 'Reiniciar o driver de vídeo', icone: '🔄',
+    desc: 'Reinicia a placa de vídeo sem reiniciar o PC. Resolve imagem travada, tela preta ou falhas depois de jogos. A tela pisca por alguns segundos.',
+    ps: String.raw`
+Prog 'Reiniciando o driver de vídeo (a tela vai piscar)...'
+$n = 0
+foreach ($g in (Get-PnpDevice -Class Display -Status OK -ErrorAction SilentlyContinue)) { & pnputil.exe /restart-device "$($g.InstanceId)" | Out-Null; $n++ }
+Start-Sleep -Seconds 5
+Fim @{ ok = ($n -gt 0); msg = if ($n) { "Driver de vídeo reiniciado ($n placa(s))." } else { 'Nenhuma placa de vídeo encontrada.' } }`,
+  },
+  {
     id: 'limpeza_disco', nome: 'Limpeza de Disco do Windows', icone: '🗑️',
     desc: 'Abre a ferramenta oficial de Limpeza de Disco já no modo de arquivos do sistema.',
     ps: String.raw`Start-Process cleanmgr.exe -ArgumentList '/d', ($env:SystemDrive.TrimEnd(':')); Fim @{ ok = $true; msg = 'Limpeza de Disco aberta.' }`,

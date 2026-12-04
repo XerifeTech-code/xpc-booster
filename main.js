@@ -134,7 +134,8 @@ app.whenReady().then(() => {
     const doXPC = motor.aplicados().map((x) => x.id);
     const noSistema = await motor.conferirSistema(filtrados);
     const aplicados = [...new Set([...doXPC, ...noSistema])];
-    return { categorias: catalogo.CATEGORIAS, perfis: catalogo.PERFIS, itens, aplicados, doXPC };
+    const gpuTodos = catalogo.ITENS.filter((i) => i.cat === 'gpu').map(catalogo.resumo);
+    return { categorias: catalogo.CATEGORIAS, perfis: catalogo.PERFIS, itens, aplicados, doXPC, gpuTodos };
   });
 
   ipcMain.handle('aplicar', exclusivo(async (_e, ids, ponto) => {

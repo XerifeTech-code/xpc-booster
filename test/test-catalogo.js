@@ -31,7 +31,8 @@ assert(!/WinDefend|Windows Defender|EnableLUA|MpsSvc|SecurityHealth/i.test(tudo)
 const semSSD = filtrar({ sistemaSSD: false, win11: false, ramGB: 4, notebook: true }).map((i) => i.id);
 assert(!semSSD.includes('sysmain') && !semSSD.includes('menu_classico') && !semSSD.includes('ntfs_memoria') && !semSSD.includes('hibernacao'));
 const completo = filtrar({ sistemaSSD: true, win11: true, ramGB: 16, notebook: false, gpus: ['NVIDIA GeForce', 'AMD Radeon', 'Intel UHD'], fabricante: 'LENOVO' }).map((i) => i.id);
-assert(completo.length === ITENS.length - 4, 'só os outros fabricantes ficam de fora: ' + (ITENS.length - completo.length));
+const fora = ITENS.filter((i) => !completo.includes(i.id)).map((i) => i.id).sort().join(',');
+assert.strictEqual(fora, 'fab_acer,fab_asus,fab_dell,fab_hp,ssd_cache_gravacao', 'só outros fabricantes e itens de notebook ficam de fora: ' + fora);
 
 // limpeza: ids únicos e caminhos sempre a partir de variáveis do sistema
 const lids = new Set();

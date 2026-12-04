@@ -10,6 +10,7 @@ Rodar `build.bat`. Sai em `dist\`:
 Os dois pedem administrador ao abrir (precisa para mexer no sistema).
 
 ## O que tem
+- **v1.4.0**: aba **Placa de vídeo** (debloat AMD/NVIDIA/Intel, cache de sombreadores, reiniciar driver) e 21 opcionais novos: svchost agrupado (0x04000000), compressão de memória, núcleo na RAM, apps em 2º plano, timer de jogos, núcleos ativos, armazenamento reservado, cache de gravação do SSD (notebook), HD sem indexação, otimização semanal de discos, atualizadores do Edge/Office, serviços extras, VBS, Spectre/Meltdown e driver NVMe nativo (experimental, bloqueado com BitLocker).
 - **v1.3.0**: botão **Ignorar** em cada item do check-up (sai da nota; fica salvo e dá para voltar a contar) e **Pós-formatação**
   na tela Programas: 41 programas via winget em 8 grupos + kits básico/gamer/trabalho, mostra o que já está instalado.
 - **v1.2.0**: limpeza da placa de vídeo (NVIDIA/AMD/Intel + correção MPO), tarefas de telemetria do Windows, rede para jogos,

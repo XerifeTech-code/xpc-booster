@@ -4,11 +4,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
-const { spawn } = require('child_process');
+const { spawnSync } = require('child_process');
 
 const REPO = 'XerifeTech-code/xpc-booster';
 const API = `https://api.github.com/repos/${REPO}/releases/latest`;
-const PASTA = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'XPC Booster', 'atualizacao');
+const PASTA = process.env.XPC_ATUALIZACAO_PASTA || path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'XPC Booster', 'atualizacao');   // a variável é só para testes
 
 // "v1.10.2" > "v1.9.9"
 function comparar(a, b) {
@@ -85,32 +85,48 @@ async function preparar(net, info, aoProgresso) {
   return () => trocar(info.tipo, arq);
 }
 
+// A troca é feita por uma TAREFA AGENDADA de uso único: ela roda separada do programa (que vai fechar),
+// na sessão do usuário (o programa reabre visível) e se apaga no fim. Funciona mesmo quando o Windows
+// encerra os processos filhos junto com o programa.
 function trocar(tipo, arq) {
-  if (tipo === 'instalado') {
-    // Instalador do electron-builder em silêncio; --force-run reabre o programa no fim.
-    spawn(arq, ['/S', '--force-run'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-    return;
-  }
-  // Portátil: um ajudante espera o programa fechar, troca o .exe e abre de novo.
-  const alvo = process.env.PORTABLE_EXECUTABLE_FILE;
-  const cmd = path.join(PASTA, 'trocar.cmd');
-  fs.writeFileSync(cmd, [
-    '@echo off',
-    'chcp 65001 >nul',
-    'set /a n=0',
-    ':tentar',
-    'timeout /t 2 /nobreak >nul',
-    `copy /y "${arq}" "${alvo}" >nul 2>nul`,
-    'if errorlevel 1 (',
-    '  set /a n+=1',
-    '  if %n% lss 60 goto tentar',
-    '  exit /b 1',
-    ')',
-    `start "" "${alvo}"`,
-    `del /q "${arq}" >nul 2>nul`,
-    '(goto) 2>nul & del "%~f0"',
-  ].join('\r\n'), 'utf8');
-  spawn('cmd.exe', ['/c', cmd], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+  const tarefa = 'XPC Booster - atualizar';
+  const script = path.join(PASTA, 'trocar.ps1');
+  const corpo = [
+    `$pidVelho = ${process.pid}`,
+    `$novo = ${q(arq)}`,
+    `$alvo = ${q(process.env.PORTABLE_EXECUTABLE_FILE || '')}`,
+    `$tipo = ${q(tipo)}`,
+    `$tarefa = ${q(tarefa)}`,
+    `Start-Transcript -LiteralPath ${q(path.join(PASTA, 'trocar.log'))} -Force | Out-Null`,
+    'try {',
+    '  try { Wait-Process -Id $pidVelho -Timeout 90 -ErrorAction SilentlyContinue } catch {}',
+    '  if ($tipo -eq \'instalado\') {',
+    '    Start-Process -FilePath $novo -ArgumentList \'/S\', \'--force-run\' -Wait',
+    '  } else {',
+    '    $ok = $false',
+    '    for ($i = 0; $i -lt 60 -and -not $ok; $i++) { try { Copy-Item -LiteralPath $novo -Destination $alvo -Force -ErrorAction Stop; $ok = $true } catch { Start-Sleep -Seconds 2 } }',
+    '    if ($ok) { Start-Process -FilePath $alvo }',
+    '  }',
+    '  Remove-Item -LiteralPath $novo -Force -ErrorAction SilentlyContinue',
+    '} finally {',
+    '  Unregister-ScheduledTask -TaskName $tarefa -Confirm:$false -ErrorAction SilentlyContinue',
+    '}',
+  ].join('\r\n');
+  fs.writeFileSync(script, '\ufeff' + corpo, 'utf8');
+  const registrar = [
+    `$script = ${q(script)}`,
+    `$tarefa = ${q(tarefa)}`,
+    '$eu = [Security.Principal.WindowsIdentity]::GetCurrent()',
+    '$admin = ([Security.Principal.WindowsPrincipal]$eu).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)',
+    '$acao = New-ScheduledTaskAction -Execute \'powershell.exe\' -Argument (\'-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "\' + $script + \'"\')',
+    '$quem = New-ScheduledTaskPrincipal -UserId $eu.Name -LogonType Interactive -RunLevel $(if ($admin) { \'Highest\' } else { \'Limited\' })',
+    '$cfg = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15)',
+    'Register-ScheduledTask -TaskName $tarefa -Action $acao -Principal $quem -Settings $cfg -Force | Out-Null',
+    'Start-ScheduledTask -TaskName $tarefa',
+  ].join('\n');
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(registrar, 'utf16le').toString('base64')], { windowsHide: true, encoding: 'utf8', timeout: 60000 });
+  if (r.status !== 0) throw new Error('não consegui agendar a troca da versão: ' + String(r.stderr || r.error || '').slice(0, 300));
 }
 
 module.exports = { verificar, preparar, comparar, tipoInstalacao, REPO };

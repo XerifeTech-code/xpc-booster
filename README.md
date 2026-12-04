@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-1.4.0-22E1FF?style=for-the-badge" alt="Versão 1.4.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-1.5.0-22E1FF?style=for-the-badge" alt="Versão 1.5.0">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2B2B2B?style=for-the-badge&logo=windows" alt="Windows 10 e 11">
   <img src="https://img.shields.io/badge/idioma-pt--BR-3DFF9A?style=for-the-badge" alt="Português do Brasil">
   <img src="https://img.shields.io/badge/pre%C3%A7o-gr%C3%A1tis-FFD34D?style=for-the-badge" alt="Grátis">
@@ -90,6 +90,7 @@ O código do comando está em [xpc.ps1](xpc.ps1): leia antes de rodar, se prefer
 - **Velocidade:** teste antes e depois com ganho em % e relatório do PC.
 - **Programas:** pós-formatação (41 programas via winget, kits prontos), atualizar e desinstalar com caça às sobras.
 - **Inicialização, apps pré-instalados, ferramentas de reparo** e **manutenção automática semanal**.
+- **Atualização automática:** ao abrir, o programa confere a última versão aqui do GitHub, baixa, confere o SHA-256 e se atualiza sozinho (instalador ou portátil).
 
 ## Tour com imagens
 

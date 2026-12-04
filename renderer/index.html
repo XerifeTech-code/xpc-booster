@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-src https://xerifetech.com http://127.0.0.1:8768">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>XPC Booster</title>
 <link rel="stylesheet" href="style.css">
@@ -36,6 +36,7 @@
 </aside>
 
 <main>
+  <div class="atualizacao oculto" id="atualizacao"></div>
   <!-- INÍCIO -->
   <section class="tela" id="tela-inicio">
     <div class="topo">
@@ -59,6 +60,7 @@
         <p class="dica" id="resumo-otim">"Otimizar agora" aplica o perfil Recomendado, seguro para qualquer PC. Tudo pode ser desfeito.</p>
       </div>
     </div>
+    <div class="anuncio" data-pos="inicio"></div>
     <div class="cartao">
       <div class="cab-cartao"><h2>🩺 Check-up de saúde</h2><span class="dica" id="checkup-quando"></span><button class="sec pequeno" id="btn-relatorio-ini">📄 Relatório</button><button class="sec pequeno" id="btn-checkup">Verificar de novo</button></div>
       <div class="checks" id="checks"><p class="dica">Verificando...</p></div>
@@ -270,6 +272,7 @@
       <p>Versão <b id="versao">1.0.0</b> — fabricado por <b>Xerife Tech</b>.</p>
       <p class="sub">Otimização, limpeza e drivers para Windows 10 e 11. Todas as otimizações são reversíveis e ficam registradas em <code>C:\ProgramData\XPC Booster</code>.</p>
       <label class="chave"><input type="checkbox" id="cfg-ponto"> Criar ponto de restauração antes de cada otimização</label>
+      <div class="anuncio" data-pos="sobre"></div>
       <h2>🗓️ Manutenção automática semanal</h2>
       <p class="sub">Uma vez por semana o XPC Booster faz sozinho a limpeza segura (temporários, cache, sobras de atualizações) e o check-up de saúde, e avisa no canto da tela.</p>
       <div class="acoes">
@@ -278,6 +281,7 @@
         <select id="manut-hora"><option>09:00</option><option selected>12:00</option><option>15:00</option><option>18:00</option><option>21:00</option></select>
         <span class="dica" id="manut-info"></span>
       </div>
+      <div class="acoes"><button class="sec" id="btn-atualizacao">🔄 Procurar atualização</button><span class="dica" id="atualizacao-info"></span></div>
       <div class="acoes"><button class="prim" id="btn-canal">▶ Canal Xerife Tech no YouTube</button></div>
     </div>
   </section>
@@ -292,6 +296,8 @@
     <div class="acoes centro" id="teste-acoes"></div>
   </div>
 </div>
+<div class="anuncio anuncio-espera oculto" data-pos="espera"></div>
+<div class="anuncio anuncio-rodape" data-pos="rodape"></div>
 <div class="status oculto" id="status"><span class="giro"></span><span id="status-texto">Trabalhando...</span></div>
 <div class="toasts" id="toasts"></div>
 <div class="modal oculto" id="modal"><div class="modal-caixa"><h2 id="modal-titulo"></h2><div id="modal-corpo"></div><div class="acoes" id="modal-acoes"></div></div></div>

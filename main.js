@@ -1,5 +1,5 @@
 // XPC Booster — Xerife Tech
-const { app, BrowserWindow, ipcMain, shell, Menu, dialog, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog, Notification, session, net } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -21,9 +21,14 @@ const benchmark = require('./src/benchmark');
 const relatorio = require('./src/relatorio');
 const manutencao = require('./src/manutencao');
 const posformatacao = require('./src/posformatacao');
+const atualizador = require('./src/atualizador');
 const { criar: criarConfig, deveAbrirCanal } = require('./src/config');
 
 const CANAL = 'https://www.youtube.com/@xerifetech';
+// Anúncio (banner 728x90) carregado de uma página do site, num iframe isolado.
+const ANUNCIO_URL = process.env.XPC_AD_URL || 'https://xerifetech.com/xpc-anuncio-728';
+const ANUNCIO_POS_PADRAO = ['inicio', 'espera'];   // espera = só na busca/instalação de drivers
+let ultimoCliqueAnuncio = 0;
 
 app.setAppUserModelId('tech.xerife.xpcbooster');
 const MODO_MANUT = process.argv.includes('--manutencao');
@@ -70,17 +75,25 @@ function criarJanela() {
       fs.mkdirSync(process.env.XPC_PRINT, { recursive: true });
       await espera(30000);
       for (const t of (process.env.XPC_TELAS || 'inicio,tela,otimizar,limpeza,drivers,inicializacao,apps,ferramentas,sobre').split(',')) {
-        await janela.webContents.executeJavaScript(`document.querySelector('[data-tela="${t}"]').click()`);
-        await espera(t === 'apps' || t === 'inicializacao' || t === 'tela' ? 6000 : 1500);
+        const [tela, botao] = t.split('+');
+        await janela.webContents.executeJavaScript(`document.querySelector('[data-tela="${tela}"]').click()`);
+        await espera(tela === 'apps' || tela === 'inicializacao' || tela === 'tela' ? 6000 : 1500);
+        if (botao) { await janela.webContents.executeJavaScript(`document.querySelector('#${botao}').click()`); await espera(7000); }
         const img = await janela.webContents.capturePage();
-        fs.writeFileSync(path.join(process.env.XPC_PRINT, `${t}.png`), img.toPNG());
+        fs.writeFileSync(path.join(process.env.XPC_PRINT, `${t.replace('+', '-')}.png`), img.toPNG());
       }
       janela.destroy();
       app.quit();
     });
   }
   janela.loadFile(path.join(__dirname, 'renderer', 'index.html'));
-  janela.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  // Janelas novas: só abre no navegador se veio de um clique de verdade (até 3 s depois).
+  // Anúncio que tentar abrir janela sozinho (popunder) é bloqueado.
+  janela.webContents.setWindowOpenHandler(({ url }) => {
+    const cliqueRecente = Date.now() - ultimoCliqueAnuncio < 3000;
+    if (/^https?:\/\//.test(url) && cliqueRecente) { ultimoCliqueAnuncio = 0; shell.openExternal(url); }
+    return { action: 'deny' };
+  });
   janela.webContents.on('will-navigate', (e) => e.preventDefault());
 
   // Canal da Xerife Tech: abre uma vez por semana, quando a pessoa fecha o app
@@ -124,6 +137,23 @@ async function rodarManutencao() {
 
 app.whenReady().then(() => {
   cfg = criarConfig(app.getPath('userData'));
+
+  // Nada dentro do programa (nem o anúncio) pode pedir notificação, câmera, microfone, localização etc.
+  session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+  session.defaultSession.setPermissionCheckHandler(() => false);
+  session.defaultSession.on('will-download', (e, item) => { if (!/^https?:\/\/(github\.com|objects\.githubusercontent\.com)\//.test(item.getURL())) e.preventDefault(); });
+
+  ipcMain.handle('anuncio-config', async () => {
+    const c = cfg.get();
+    if (c.anuncios === false) return null;
+    try {
+      const r = await net.fetch(ANUNCIO_URL, { method: 'GET', cache: 'no-store' });
+      if (!r.ok) return null;
+    } catch (_) { return null; }   // sem internet ou página fora do ar: sem anúncio
+    const pos = (process.env.XPC_AD_POS ? process.env.XPC_AD_POS.split(',') : null) || c.anuncioPosicoes || ANUNCIO_POS_PADRAO;
+    return { url: ANUNCIO_URL, posicoes: pos };
+  });
+  ipcMain.handle('anuncio-clique', () => { ultimoCliqueAnuncio = Date.now(); return true; });
 
   ipcMain.handle('info', async (_e, forcar) => obterInfo(forcar));
 
@@ -353,6 +383,27 @@ app.whenReady().then(() => {
     return r;
   }));
 
+  ipcMain.handle('versao', () => app.getVersion());
+
+  // ───────── Atualizador (versões do GitHub)
+  // XPC_FINGIR_VERSAO=1.0.0 faz o programa achar que é mais antigo (só para testar a atualização).
+  const versaoAtual = () => process.env.XPC_FINGIR_VERSAO || app.getVersion();
+  let ultimaVerificacao = null;
+  ipcMain.handle('atualizacao-verificar', async () => {
+    if (!app.isPackaged && !process.env.XPC_FINGIR_VERSAO) return { temNova: false, desenvolvimento: true, atual: versaoAtual() };
+    try { ultimaVerificacao = await atualizador.verificar(net, versaoAtual()); return ultimaVerificacao; }
+    catch (e) { return { temNova: false, erro: String(e.message || e), atual: versaoAtual() }; }
+  });
+  ipcMain.handle('atualizacao-aplicar', exclusivo(async () => {
+    try {
+      if (!ultimaVerificacao || !ultimaVerificacao.temNova) ultimaVerificacao = await atualizador.verificar(net, versaoAtual());
+      if (!ultimaVerificacao.temNova) return { ok: false, erro: 'Você já está na versão mais nova.' };
+      const trocar = await atualizador.preparar(net, ultimaVerificacao, progresso);
+      progresso('Instalando a versão nova... o XPC Booster vai fechar e abrir de novo.');
+      setTimeout(() => { trocar(); app.exit(0); }, 1200);
+      return { ok: true };
+    } catch (e) { return { ok: false, erro: String(e.message || e) }; }
+  }));
   ipcMain.handle('config', () => cfg.get());
   ipcMain.handle('config-salvar', (_e, p) => cfg.set({ pontoAntes: !!(p && p.pontoAntes) }));
   ipcMain.handle('abrir-canal', () => shell.openExternal(CANAL));

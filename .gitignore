@@ -9,3 +9,6 @@ artigo/
 
 # configurações locais
 .claude/
+
+# testes locais do anúncio (o anúncio de verdade vem da página do site)
+anuncios/

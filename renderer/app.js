@@ -25,6 +25,7 @@ let travados = [];
 function trabalhando(texto) {
   ocupado = !!texto;
   $('#status').classList.toggle('oculto', !texto);
+  anuncioEspera(!!texto);
   if (texto) {
     $('#status-texto').textContent = texto;
     travados = [...document.querySelectorAll('main button, .heroi button')].filter((b) => !b.disabled);
@@ -60,6 +61,7 @@ const carregadas = new Set();
 function irPara(tela) {
   document.querySelectorAll('.nav').forEach((b) => b.classList.toggle('ativo', b.dataset.tela === tela));
   document.querySelectorAll('.tela').forEach((s) => s.classList.toggle('oculto', s.id !== `tela-${tela}`));
+  setTimeout(ajustarAnuncios, 0);
   if (!carregadas.has(tela)) { carregadas.add(tela); ({ otimizar: telaOtimizar, limpeza: telaLimpeza, inicializacao: telaInic, apps: telaApps, tela: telaTela, gpu: telaGpu, jogos: telaJogos, velocidade: telaVelocidade, arquivos: telaArquivos, programas: telaProgramas, ferramentas: telaFerr, sobre: telaSobre }[tela] || (() => {}))(); }
 }
 document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.tela)));
@@ -368,6 +370,7 @@ async function telaFerr() {
 // ───────── sobre
 async function telaSobre() {
   manutCarregar();
+  api.versao().then((v) => { $('#versao').textContent = v; });
   const c = await api.config();
   $('#cfg-ponto').checked = c.pontoAntes !== false;
   $('#cfg-ponto').addEventListener('change', (e) => { api.salvarConfig({ pontoAntes: e.target.checked }); if ($('#chk-ponto')) $('#chk-ponto').checked = e.target.checked; });
@@ -822,4 +825,80 @@ $('#btn-gpu-reiniciar').addEventListener('click', async () => {
   toast(r && r.msg ? r.msg : 'Concluído.', !(r && r.ok));
 });
 
+// ───────── anúncio (banner 728x90 do site, iframe isolado)
+let ANUNCIO = null;
+function montarAnuncio(el) {
+  if (!ANUNCIO || el.dataset.montado) return;
+  el.dataset.montado = '1';
+  el.innerHTML = '<span class="anuncio-rotulo">Patrocinado · ajuda a manter o XPC Booster grátis</span><div class="anuncio-caixa"></div>';
+  const f = document.createElement('iframe');
+  f.src = ANUNCIO.url;
+  f.title = 'Anúncio';
+  f.setAttribute('scrolling', 'no');
+  f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+  f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+  el.querySelector('.anuncio-caixa').appendChild(f);
+  ajustarAnuncios();
+}
+function ajustarAnuncios() {
+  document.querySelectorAll('.anuncio .anuncio-caixa').forEach((c) => {
+    const larg = c.parentElement.parentElement.clientWidth || c.parentElement.clientWidth;
+    if (!larg) return;   // tela escondida: ajusta quando aparecer
+    const esc = Math.min(1, (larg - 16) / 728);
+    c.style.transform = esc < 1 ? `scale(${esc})` : '';
+    c.style.marginBottom = esc < 1 ? `${-90 * (1 - esc)}px` : '';
+  });
+}
+window.addEventListener('resize', ajustarAnuncios);
+// clique no anúncio: a janela perde o foco para o iframe -> avisa o programa (só assim o navegador pode abrir)
+window.addEventListener('blur', () => { setTimeout(() => { if (document.activeElement && document.activeElement.tagName === 'IFRAME') { api.anuncioClique(); document.activeElement.blur(); } }, 0); });
+async function iniciarAnuncios() {
+  try { ANUNCIO = await api.anuncioConfig(); } catch (_) { ANUNCIO = null; }
+  if (!ANUNCIO) return;
+  for (const pos of ANUNCIO.posicoes) {
+    const el = document.querySelector(`.anuncio[data-pos="${pos}"]`);
+    if (el && pos !== 'espera') montarAnuncio(el);
+  }
+  if (ANUNCIO.posicoes.includes('rodape')) document.querySelector('main').style.paddingBottom = '150px';
+}
+// telas de espera: o banner aparece só se a tarefa demorar mais de 3 s
+let esperaTimer = null;
+function anuncioEspera(ligado) {
+  const el = document.querySelector('.anuncio[data-pos="espera"]');
+  if (!el || !ANUNCIO || !ANUNCIO.posicoes.includes('espera')) return;
+  clearTimeout(esperaTimer);
+  const naTelaDrivers = !document.querySelector('#tela-drivers').classList.contains('oculto');
+  if (ligado && naTelaDrivers) esperaTimer = setTimeout(() => { montarAnuncio(el); el.classList.remove('oculto'); ajustarAnuncios(); }, 3000);
+  else el.classList.add('oculto');
+}
+
+// ───────── atualização automática (GitHub)
+let ATUAL = null;
+async function verificarAtualizacao(manual) {
+  const r = await api.atualizacaoVerificar();
+  ATUAL = r;
+  const info = $('#atualizacao-info');
+  if (info) info.textContent = r.temNova ? `Versão ${r.versao} disponível.` : r.erro ? `Não consegui verificar agora (${r.erro}).` : r.desenvolvimento ? 'Modo de desenvolvimento: atualização desligada.' : `Você está na versão mais nova (${r.atual}).`;
+  if (!r.temNova) { if (manual) toast(info ? info.textContent : 'Sem atualização.', !!r.erro); return; }
+  if (!manual && !r.obrigatoria && sessionStorage.getItem('xpc-depois') === r.versao) return;
+  const el = $('#atualizacao');
+  el.className = 'atualizacao' + (r.obrigatoria ? ' obrigatoria' : '');
+  el.innerHTML = `<span class="atu-ic">🚀</span><div class="txt"><div><b>XPC Booster ${esc(r.versao)} disponível</b> · você está na ${esc(r.atual)}${r.obrigatoria ? ' · <b style="color:var(--rosa)">atualização importante</b>' : ''} · ${r.tamanhoMB} MB</div>${r.notas ? `<details><summary>O que mudou</summary><pre>${esc(r.notas)}</pre></details>` : ''}</div>
+    ${r.obrigatoria ? '' : '<button class="sec pequeno" id="btn-atu-depois">Depois</button>'}<button class="prim" id="btn-atu-agora">Atualizar agora</button>`;
+  const d = $('#btn-atu-depois');
+  if (d) d.addEventListener('click', () => { sessionStorage.setItem('xpc-depois', r.versao); el.classList.add('oculto'); });
+  $('#btn-atu-agora').addEventListener('click', aplicarAtualizacao);
+}
+async function aplicarAtualizacao() {
+  if (ocupado) { toast('Espere a tarefa atual terminar.', true); return; }
+  trabalhando('Baixando a atualização...');
+  const r = await api.atualizacaoAplicar();
+  if (!r.ok) { trabalhando(''); toast(r.erro || 'Não foi possível atualizar.', true); }
+  // ok: o programa fecha sozinho e abre de novo na versão nova
+}
+$('#btn-atualizacao').addEventListener('click', () => verificarAtualizacao(true));
+setTimeout(() => verificarAtualizacao(false), 4000);
+setInterval(() => verificarAtualizacao(false), 6 * 60 * 60 * 1000);
+
 telaInicio();
+iniciarAnuncios();

@@ -54,6 +54,8 @@ $notas = @"
 
 Os dois pedem permissão de administrador ao abrir. Windows 10 e 11 (64 bits).
 
+**Novo na 1.5.0:** atualização automática (o programa avisa e se atualiza sozinho nas próximas versões).
+
 **Destaques:** check-up de saúde com nota e botão Ignorar, 56 otimizações reversíveis, limpeza da placa de vídeo (NVIDIA/AMD/Intel), overclock de tela com volta automática, Turbo de jogo, detector de jogos, teste de DNS, teste de velocidade antes e depois, pós-formatação com 41 programas e manutenção automática semanal.
 
 Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações › Executar assim mesmo** (o programa não tem assinatura digital paga).

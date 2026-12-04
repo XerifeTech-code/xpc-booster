@@ -239,3 +239,21 @@ select, #prog-busca { background: var(--fundo); color: var(--texto); border: 1px
 .gpu-marca.amd { background: #ff4d4d; color: #fff; } .gpu-marca.nvidia { background: #76b900; } .gpu-marca.intel { background: #0aa2ff; } .gpu-marca.outra { background: var(--suave); }
 .grupo.indisponivel { opacity: .45; }
 .grupo.indisponivel .item { cursor: not-allowed; }
+
+/* anúncio 728x90 (iframe isolado) */
+.anuncio:empty { display: none; }
+.anuncio { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.anuncio .anuncio-rotulo { font-size: 10.5px; color: var(--suave); letter-spacing: .4px; text-transform: uppercase; align-self: center; opacity: .75; }
+.anuncio .anuncio-caixa { width: 728px; height: 90px; transform-origin: top center; border-radius: 8px; overflow: hidden; background: var(--painel2); }
+.anuncio iframe { width: 728px; height: 90px; border: 0; display: block; }
+.anuncio-espera { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 19; background: #0d1420f2; border: 1px solid var(--borda); border-radius: 14px; padding: 8px 10px 10px; box-shadow: 0 10px 30px #000a; }
+.anuncio-rodape { position: fixed; left: clamp(200px, 19vw, 250px); right: 0; bottom: 0; z-index: 15; background: #0a0f18f2; border-top: 1px solid var(--borda); padding: 6px 0 8px; }
+
+/* aviso de versão nova */
+.atualizacao { max-width: 1040px; margin: 0 auto 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; background: linear-gradient(90deg, #22e1ff1c, #3dff9a12); border: 1px solid #22e1ff66; border-radius: 14px; padding: 12px 16px; box-shadow: 0 0 22px #22e1ff22; }
+.atualizacao.obrigatoria { background: linear-gradient(90deg, #ff4d7d22, #ffd34d12); border-color: #ff4d7d88; }
+.atualizacao .txt { flex: 1; min-width: 220px; }
+.atualizacao b { color: var(--ciano); }
+.atualizacao details { color: var(--suave); font-size: 12.5px; margin-top: 4px; }
+.atualizacao details pre { white-space: pre-wrap; font: 12px "Segoe UI", sans-serif; margin: 6px 0 0; max-height: 180px; overflow: auto; }
+.atualizacao .atu-ic { font-size: 24px; }

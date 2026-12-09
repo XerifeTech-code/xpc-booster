@@ -257,3 +257,6 @@ select, #prog-busca { background: var(--fundo); color: var(--texto); border: 1px
 .atualizacao details { color: var(--suave); font-size: 12.5px; margin-top: 4px; }
 .atualizacao details pre { white-space: pre-wrap; font: 12px "Segoe UI", sans-serif; margin: 6px 0 0; max-height: 180px; overflow: auto; }
 .atualizacao .atu-ic { font-size: 24px; }
+
+#aviso-admin { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+#aviso-admin.oculto { display: none !important; }

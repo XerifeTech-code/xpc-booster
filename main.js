@@ -384,6 +384,16 @@ app.whenReady().then(() => {
   }));
 
   ipcMain.handle('versao', () => app.getVersion());
+  // Reabre o próprio programa pedindo administrador (quando foi aberto sem).
+  ipcMain.handle('reabrir-admin', () => {
+    if (!app.isPackaged) return { ok: false, erro: 'Só no programa compilado.' };
+    const exe = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+    const ps = `try { Start-Process -FilePath '${exe.replace(/'/g, "''")}' -Verb RunAs -ErrorAction Stop; exit 0 } catch { exit 1 }`;
+    const r = require('child_process').spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { windowsHide: true, timeout: 120000 });
+    if (r.status !== 0) return { ok: false, erro: 'O Windows não deu a permissão (clique em Sim no aviso).' };
+    setTimeout(() => app.exit(0), 300);
+    return { ok: true };
+  });
 
   // ───────── Atualizador (versões do GitHub)
   // XPC_FINGIR_VERSAO=1.0.0 faz o programa achar que é mais antigo (só para testar a atualização).

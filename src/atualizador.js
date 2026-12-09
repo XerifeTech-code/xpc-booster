@@ -106,7 +106,7 @@ function trocar(tipo, arq) {
     '  } else {',
     '    $ok = $false',
     '    for ($i = 0; $i -lt 60 -and -not $ok; $i++) { try { Copy-Item -LiteralPath $novo -Destination $alvo -Force -ErrorAction Stop; $ok = $true } catch { Start-Sleep -Seconds 2 } }',
-    '    if ($ok) { Start-Process -FilePath $alvo }',
+    '    if ($ok) { try { Start-Process -FilePath $alvo -Verb RunAs -ErrorAction Stop } catch { Start-Process -FilePath $alvo } }',
     '  }',
     '  Remove-Item -LiteralPath $novo -Force -ErrorAction SilentlyContinue',
     '} finally {',

@@ -74,6 +74,7 @@ async function telaInicio() {
   if (!INFO || INFO.erro) { $('#pc-nome').textContent = 'Não consegui ler as informações do PC.'; return; }
   $('#pc-nome').textContent = `${INFO.fabricante || ''} ${INFO.modelo || ''} • ${INFO.windows} ${INFO.versao || ''} (build ${INFO.build})`;
   $('#aviso-admin').classList.toggle('oculto', !!INFO.admin);
+  if (!INFO.admin) toast('Abra como administrador para usar todas as funções: clique em "Reabrir como administrador".', true);
   const discoSis = (INFO.discos || []).map((d) => `${d.tipo} ${d.gb} GB`).join(' + ') || '—';
   const cards = [
     ['Processador', INFO.cpu, `${INFO.nucleos} núcleos / ${INFO.threads} threads`],
@@ -899,6 +900,11 @@ async function aplicarAtualizacao() {
 $('#btn-atualizacao').addEventListener('click', () => verificarAtualizacao(true));
 setTimeout(() => verificarAtualizacao(false), 4000);
 setInterval(() => verificarAtualizacao(false), 6 * 60 * 60 * 1000);
+
+$('#btn-reabrir-admin').addEventListener('click', async () => {
+  const r = await api.reabrirAdmin();
+  if (!r.ok) toast(r.erro || 'Não foi possível reabrir.', true);
+});
 
 telaInicio();
 iniciarAnuncios();

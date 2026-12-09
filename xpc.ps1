@@ -68,7 +68,8 @@ try {
     }
 
     Linha '  Abrindo o XPC Booster... (clique em "Sim" no aviso do Windows)' Cyan
-    Start-Process -FilePath $Arq
+    try { Start-Process -FilePath $Arq -Verb RunAs -ErrorAction Stop }
+    catch { Linha '  O Windows não deu permissão de administrador (clicou em Não?). Rode o comando de novo e clique em Sim.' Yellow; return }
     Write-Host ''
 } catch {
     Linha "  Não deu certo: $($_.Exception.Message)" Red

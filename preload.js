@@ -55,6 +55,7 @@ contextBridge.exposeInMainWorld('api', {
   anuncioConfig: () => ipcRenderer.invoke('anuncio-config'),
   anuncioClique: () => ipcRenderer.invoke('anuncio-clique'),
   versao: () => ipcRenderer.invoke('versao'),
+  reabrirAdmin: () => ipcRenderer.invoke('reabrir-admin'),
   atualizacaoVerificar: () => ipcRenderer.invoke('atualizacao-verificar'),
   atualizacaoAplicar: () => ipcRenderer.invoke('atualizacao-aplicar'),
   config: () => ipcRenderer.invoke('config'),

@@ -1,5 +1,5 @@
 // XPC Booster — Xerife Tech
-const { app, BrowserWindow, ipcMain, shell, Menu, dialog, Notification, session, net } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog, Notification, session, net, clipboard } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -22,6 +22,7 @@ const relatorio = require('./src/relatorio');
 const manutencao = require('./src/manutencao');
 const posformatacao = require('./src/posformatacao');
 const atualizador = require('./src/atualizador');
+const apoio = require('./src/apoio');
 const { criar: criarConfig, deveAbrirCanal } = require('./src/config');
 
 const CANAL = 'https://www.youtube.com/@xerifetech';
@@ -146,6 +147,7 @@ app.whenReady().then(() => {
   ipcMain.handle('anuncio-config', async () => {
     const c = cfg.get();
     if (c.anuncios === false) return null;
+    if (await apoio.apoiador(net)) return null;   // este PC apoiou com Pix: sem anúncios
     try {
       const r = await net.fetch(ANUNCIO_URL, { method: 'GET', cache: 'no-store' });
       if (!r.ok) return null;
@@ -154,6 +156,10 @@ app.whenReady().then(() => {
     return { url: ANUNCIO_URL, posicoes: pos };
   });
   ipcMain.handle('anuncio-clique', () => { ultimoCliqueAnuncio = Date.now(); return true; });
+  // Pix de apoio (tira os anúncios deste PC)
+  ipcMain.handle('apoio-pix', async () => { try { return await apoio.criarPix(net); } catch (e) { return { ok: false, mensagem: 'Sem conexão com o site agora. Tente de novo em instantes.' }; } });
+  ipcMain.handle('apoio-status', async (_e, id) => { try { return await apoio.status(net, String(id || '')); } catch (_) { return { ok: false }; } });
+  ipcMain.handle('copiar', (_e, texto) => { clipboard.writeText(String(texto || '')); return true; });
 
   ipcMain.handle('info', async (_e, forcar) => obterInfo(forcar));
 

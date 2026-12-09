@@ -831,7 +831,8 @@ let ANUNCIO = null;
 function montarAnuncio(el) {
   if (!ANUNCIO || el.dataset.montado) return;
   el.dataset.montado = '1';
-  el.innerHTML = '<span class="anuncio-rotulo">Patrocinado · ajuda a manter o XPC Booster grátis</span><div class="anuncio-caixa"></div>';
+  el.innerHTML = '<div class="anuncio-topo"><span class="anuncio-rotulo">Patrocinado · ajuda a manter o XPC Booster grátis</span>'
+    + '<button class="anuncio-fechar" title="Fechar anúncio">✕ Fechar anúncio</button></div><div class="anuncio-caixa"></div>';
   const f = document.createElement('iframe');
   f.src = ANUNCIO.url;
   f.title = 'Anúncio';
@@ -862,6 +863,64 @@ async function iniciarAnuncios() {
   }
   if (ANUNCIO.posicoes.includes('rodape')) document.querySelector('main').style.paddingBottom = '150px';
 }
+// ───────── Pix de apoio: o X do anúncio. Não é versão paga; o Pix substitui o patrocínio e os anúncios somem deste PC.
+document.addEventListener('click', (e) => { if (e.target.closest('.anuncio-fechar')) abrirApoio(); });
+let apoioAberto = false;
+async function abrirApoio() {
+  if (apoioAberto) return;
+  apoioAberto = true;
+  try { await fluxoApoio(); } finally { apoioAberto = false; }
+}
+async function fluxoApoio() {
+  const sim = await modal('Fechar os anúncios', `
+    <p><b>Isto não é uma versão paga nem uma versão Pro.</b> O XPC Booster continua o mesmo, completo e grátis para todo mundo.</p>
+    <p class="sub">É só um apoio: com um Pix de <b>R$ 5,00</b> você substitui o apoio dos patrocinadores, ajuda a manter a ferramenta e os anúncios somem <b>deste computador</b>.</p>`,
+    [['Agora não', false], ['Apoiar com Pix de R$ 5,00', true, 'prim']]);
+  if (!sim) return;
+  modal('Gerando o Pix…', '<p class="sub">Só um instante.</p>', []);
+  const r = await api.apoioPix();
+  if (!r || !r.ok) {
+    await modal('Não deu certo agora', `<p class="sub">${esc((r && r.mensagem) || 'Tente de novo em instantes.')}</p>`, [['Fechar', true, 'prim']]);
+    return;
+  }
+  if (r.pago) return apoioConcluido();
+  const valor = 'R$ ' + Number(r.valor || 5).toFixed(2).replace('.', ',');
+  const qr = r.qr ? `<img class="pix-qr" src="data:image/png;base64,${esc(r.qr)}" alt="QR Code Pix">`
+    : '<div class="pix-qr pix-qr-teste">PIX DE<br>TESTE<small>aprova sozinho</small></div>';
+  let parar = false;
+  modal(`Pix de apoio · ${valor}`, `
+    <div class="pix">${qr}
+      <div class="pix-lado">
+        <p class="sub">No app do seu banco, escolha <b>Pix › Ler QR Code</b>, ou copie o código abaixo e use o <b>Pix Copia e Cola</b>.</p>
+        <textarea class="pix-codigo" readonly>${esc(r.copia_cola)}</textarea>
+        <button class="sec" id="pix-copiar">Copiar código Pix</button>
+        <p class="pix-espera"><span class="pix-ponto"></span> Aguardando o pagamento…</p>
+      </div>
+    </div>
+    <p class="sub pix-nota">Não é versão paga: é um apoio. Vale para este computador. Depois de pagar, esta janela fecha sozinha.</p>`,
+    [['Cancelar', false]]).then(() => { parar = true; });
+  $('#pix-copiar').onclick = async () => { await api.copiar(r.copia_cola); toast('Código Pix copiado.'); };
+  const fim = r.expira ? r.expira * 1000 : Date.now() + 30 * 60 * 1000;
+  while (!parar && Date.now() < fim) {
+    await new Promise((ok) => setTimeout(ok, 4000));
+    if (parar) return;
+    const s = await api.apoioStatus(r.id);
+    if (s && s.pago) { parar = true; $('#modal').classList.add('oculto'); return apoioConcluido(); }
+  }
+  if (!parar) { $('#modal').classList.add('oculto'); toast('O Pix venceu. Se quiser, gere outro no ✕ do anúncio.', true); }
+}
+async function apoioConcluido() {
+  ANUNCIO = null;
+  clearTimeout(esperaTimer);
+  document.querySelectorAll('.anuncio').forEach((el) => { el.innerHTML = ''; delete el.dataset.montado; });
+  document.querySelector('.anuncio-espera')?.classList.add('oculto');
+  document.querySelector('main').style.paddingBottom = '';
+  await modal('Obrigado pelo apoio! 💚', `
+    <p><b>Pronto: os anúncios foram removidos.</b></p>
+    <p class="sub">Isto é válido para este dispositivo (este computador). Seu apoio ajuda a manter o XPC Booster grátis e sempre atualizado.</p>`,
+    [['Fechar', true, 'prim']]);
+}
+
 // telas de espera: o banner aparece só se a tarefa demorar mais de 3 s
 let esperaTimer = null;
 function anuncioEspera(ligado) {

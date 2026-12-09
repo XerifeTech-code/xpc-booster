@@ -12,3 +12,6 @@ artigo/
 
 # testes locais do anúncio (o anúncio de verdade vem da página do site)
 anuncios/
+
+# repositório separado do comando curto (xerifetech-code.github.io/xpc)
+atalho-xpc/

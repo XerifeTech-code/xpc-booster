@@ -54,7 +54,9 @@ $notas = @"
 
 Os dois pedem permissão de administrador ao abrir. Windows 10 e 11 (64 bits).
 
-**Novo na 1.5.0:** atualização automática (o programa avisa e se atualiza sozinho nas próximas versões).
+**Novo na 1.6.0:** botão "Fechar anúncio": quem quiser pode apoiar o XPC Booster com um Pix de R$ 5 e os anúncios somem daquele computador. Não é versão paga: o programa continua completo e grátis para todos.
+
+**Desde a 1.5.0:** atualização automática (o programa avisa e se atualiza sozinho).
 
 **Destaques:** check-up de saúde com nota e botão Ignorar, 56 otimizações reversíveis, limpeza da placa de vídeo (NVIDIA/AMD/Intel), overclock de tela com volta automática, Turbo de jogo, detector de jogos, teste de DNS, teste de velocidade antes e depois, pós-formatação com 41 programas e manutenção automática semanal.
 

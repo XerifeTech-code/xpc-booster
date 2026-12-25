@@ -90,6 +90,37 @@ const CATEGORIAS = [
     ],
   },
   {
+    id: 'lojas_jogos', nome: 'Sobras das lojas de jogos', marcado: true,
+    desc: 'Registros, relatórios de erro e cache das lojas Steam, Epic, EA, Ubisoft, Battle.net, GOG e Riot. Não apaga jogos, logins nem jogos salvos.',
+    pastas: [
+      '%STEAM%\\logs', '%STEAM%\\dumps', '%STEAM%\\appcache\\httpcache',
+      '$env:LOCALAPPDATA\\EpicGamesLauncher\\Saved\\Logs', '$env:LOCALAPPDATA\\EpicGamesLauncher\\Saved\\webcache*',
+      '$env:LOCALAPPDATA\\Electronic Arts\\EA Desktop\\Logs', '$env:LOCALAPPDATA\\Electronic Arts\\EA Desktop\\CEF\\BrowserCache',
+      '$env:LOCALAPPDATA\\Ubisoft Game Launcher\\logs', '$env:LOCALAPPDATA\\Battle.net\\Cache', '$env:LOCALAPPDATA\\Battle.net\\BrowserCaches',
+      '$env:LOCALAPPDATA\\GOG.com\\Galaxy\\webcache', '$env:ProgramData\\GOG.com\\Galaxy\\logs', '$env:LOCALAPPDATA\\Riot Games\\Riot Client\\Logs',
+    ],
+  },
+  {
+    id: 'videos_adobe', nome: 'Cache de editores de vídeo e Adobe', marcado: false,
+    desc: 'Arquivos de prévia do Premiere, After Effects, Photoshop, CapCut e DaVinci Resolve. Podem ocupar dezenas de GB e são refeitos quando você abre o projeto. Seus projetos e vídeos não são tocados.',
+    pastas: [
+      '$env:APPDATA\\Adobe\\Common\\Media Cache', '$env:APPDATA\\Adobe\\Common\\Media Cache Files', '$env:APPDATA\\Adobe\\Common\\Peak Files', '$env:APPDATA\\Adobe\\Common\\PTX',
+      '$env:LOCALAPPDATA\\Adobe\\After Effects\\*\\Cache', '$env:LOCALAPPDATA\\Adobe\\CameraRaw\\Cache2',
+      '$env:LOCALAPPDATA\\CapCut\\User Data\\Cache', '$env:LOCALAPPDATA\\CapCut\\User Data\\Log', '$env:USERPROFILE\\Videos\\CacheClip',
+    ],
+  },
+  {
+    id: 'mensageiros', nome: 'Cache do Teams, WhatsApp e Discord', marcado: true,
+    desc: 'Arquivos temporários do novo Teams, do WhatsApp e das outras versões do Discord. Não apaga conversas nem logins.',
+    pastas: [
+      '$env:LOCALAPPDATA\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\Logs',
+      '$env:LOCALAPPDATA\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\EBWebView\\*\\Cache',
+      '$env:LOCALAPPDATA\\Packages\\5319275A.WhatsAppDesktop_cv1g1gvanyjgm\\TempState',
+      '$env:APPDATA\\discordptb\\Cache', '$env:APPDATA\\discordptb\\Code Cache', '$env:APPDATA\\discordcanary\\Cache', '$env:APPDATA\\discordcanary\\Code Cache',
+      '$env:LOCALAPPDATA\\Discord\\packages\\SquirrelTemp',
+    ],
+  },
+  {
     id: 'recentes', nome: 'Lista de arquivos recentes', marcado: false,
     desc: 'Apaga a lista de "abertos recentemente" (privacidade). Os arquivos em si não são tocados.',
     arquivos: ['$env:APPDATA\\Microsoft\\Windows\\Recent\\*.lnk', '$env:APPDATA\\Microsoft\\Windows\\Recent\\AutomaticDestinations\\*', '$env:APPDATA\\Microsoft\\Windows\\Recent\\CustomDestinations\\*'],
@@ -101,8 +132,9 @@ const CATEGORIAS = [
 ];
 
 const PS = String.raw`
+$steam = [string](Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath -replace '/', '\'
 function Expandir([string]$p) {
-    $r = $ExecutionContext.InvokeCommand.ExpandString($p)
+    if ($p.StartsWith('%STEAM%')) { if (-not $steam) { return '::invalido::' }; $r = $steam.TrimEnd('\') + $p.Substring(7) } else { $r = $ExecutionContext.InvokeCommand.ExpandString($p) }
     # trava de segurança: só caminhos completos com pelo menos uma pasta (nunca a raiz de um disco)
     if ($r -match '^[A-Za-z]:\\[^\\]+\\.+') { return $r }
     if ($r -match '^[A-Za-z]:\\[^\\*]+$' -and $r -notmatch '^[A-Za-z]:\\(Windows|Users|Program Files.*|ProgramData)$') { return $r }

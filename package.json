@@ -1,6 +1,6 @@
 {
   "name": "xpc-booster",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "XPC Booster - otimização, limpeza e drivers para Windows",
   "main": "main.js",
   "author": "Xerife Tech",
@@ -8,7 +8,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node test/test-catalogo.js && node test/test-motor.js && node test/test-limpeza.js && node test/test-edid.js",
+    "test": "node test/test-catalogo.js && node test/test-motor.js && node test/test-limpeza.js && node test/test-edid.js && node test/test-novos.js",
     "dist": "node build/limpar-dist.js && electron-builder --win nsis portable && node build/limpar-dist.js"
   },
   "build": {
@@ -20,7 +20,8 @@
       "preload.js",
       "src/**",
       "renderer/**",
-      "assets/**"
+      "assets/**",
+      "idiomas/**"
     ],
     "compression": "maximum",
     "npmRebuild": false,

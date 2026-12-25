@@ -6,13 +6,13 @@
 
 <p align="center">
   <b>Otimize o PC com 1 clique e desfaça quando quiser.</b><br>
-  Check-up de saúde, 77 otimizações explicadas, limpeza, drivers, overclock de tela, Turbo de jogo e muito mais, tudo em português.
+  Check-up de saúde, 78 otimizações explicadas, monitor ao vivo, FPS na tela, limpeza, drivers, consertos rápidos e muito mais, em português, inglês e espanhol.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-1.5.1-22E1FF?style=for-the-badge" alt="Versão 1.5.1">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-1.7.0-22E1FF?style=for-the-badge" alt="Versão 1.7.0">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2B2B2B?style=for-the-badge&logo=windows" alt="Windows 10 e 11">
-  <img src="https://img.shields.io/badge/idioma-pt--BR-3DFF9A?style=for-the-badge" alt="Português do Brasil">
+  <img src="https://img.shields.io/badge/idiomas-pt%20%7C%20en%20%7C%20es-3DFF9A?style=for-the-badge" alt="Português, inglês e espanhol">
   <img src="https://img.shields.io/badge/pre%C3%A7o-gr%C3%A1tis-FFD34D?style=for-the-badge" alt="Grátis">
 </p>
 
@@ -30,6 +30,7 @@
 - [O que é](#o-que-é)
 - [Abrir com 1 comando](#abrir-com-1-comando)
 - [Download e instalação](#download-e-instalação)
+- [Novidades da 1.7.0](#novidades-da-170)
 - [Recursos](#recursos)
 - [Tour com imagens](#tour-com-imagens)
 - [Como funciona por dentro](#como-funciona-por-dentro)
@@ -78,12 +79,27 @@ O código do comando está em [xpc.ps1](xpc.ps1): leia antes de rodar, se prefer
 2. Abra e clique em **Sim** quando o Windows pedir permissão de administrador.
 3. Se aparecer "O Windows protegeu o computador", clique em **Mais informações › Executar assim mesmo** (o programa não tem assinatura digital paga).
 
+## Novidades da 1.7.0
+
+- **Monitor ao vivo:** processador, memória, placa de vídeo, disco, internet e temperaturas em tempo real.
+- **"Por que meu PC está lento?":** acha o culpado e já oferece a correção.
+- **Turbo automático:** liga quando o jogo abre e desliga quando ele fecha.
+- **FPS na tela** (Ctrl + Shift + F10), com média, quedas e comparação antes e depois por jogo.
+- **Teste de conexão para jogos** (ping, oscilação e perda) e **ajustes sugeridos por jogo**.
+- **Mapa do disco** e **mover jogos e pastas** para outro disco sem reinstalar.
+- **Tradutor de tela azul**, **proteções do computador** (inicialização segura, TPM, BitLocker) e **programas suspeitos**.
+- **Consertos rápidos:** som, impressora, Bluetooth, Microsoft Store e atualizações do Windows.
+- **Histórico** com data e botão para voltar cada item.
+- **Guardar e reinstalar os drivers**, **exportar e importar as configurações** e **voltar para a versão anterior**.
+- **Perfis novos** (PC fraco, Trabalho e Notebook na bateria), tema claro, cores, letras maiores, **inglês e espanhol**.
+- **Ícone perto do relógio** e avisos de disco cheio ou com sinais de falha.
+
 ## Recursos
 
 - **Check-up de saúde** com nota de 0 a 100: discos (SMART), espaço, memória, bateria, temperatura, drivers com erro, travamentos, antivírus, firewall e atualizações. Itens podem ser ignorados.
-- **77 otimizações** em perfis Recomendado, Jogos e Máximo, com cópia de segurança e ponto de restauração, incluindo opcionais avançados para deixar o Windows mais leve (menos processos svchost, memória, timer de jogos, VBS, NVMe nativo e mais).
+- **78 otimizações** nos perfis Recomendado, Gamer, PC fraco, Trabalho, Notebook na bateria e Máximo, com cópia de segurança e ponto de restauração, incluindo opcionais avançados para deixar o Windows mais leve (menos processos svchost, memória, timer de jogos, VBS, NVMe nativo e mais).
 - **Aba Placa de vídeo:** debloat e ajustes para AMD, NVIDIA e Intel (telemetria, apps extras, overlay, ULPS, MPO), limpar cache de sombreadores e reiniciar o driver de vídeo.
-- **Limpeza do sistema** (13 categorias) e **arquivos grandes, duplicados e downloads velhos**, sempre para a Lixeira.
+- **Limpeza do sistema** (16 categorias, com Discord, Steam, Epic, Adobe e editores) e **arquivos grandes, duplicados e downloads velhos**, sempre para a Lixeira.
 - **Central de Drivers** com busca e instalação.
 - **Tela:** overclock de Hz com teste que volta sozinho em 15 s, "achar o máximo sozinho" e ajuste de cor.
 - **Jogos:** Turbo de jogo, detector de jogos (Steam, Epic, GOG, Xbox, Riot, EA, Ubisoft, Battle.net) e teste de DNS.
@@ -100,6 +116,11 @@ O código do comando está em [xpc.ps1](xpc.ps1): leia antes de rodar, se prefer
 | ![Overclock de tela](docs/imagens/04-tela-hz.png) | ![Teste de Hz que volta sozinho](docs/imagens/05-teste-hz.png) |
 | ![Turbo de jogo](docs/imagens/06-turbo.png) | ![Teste de velocidade antes e depois](docs/imagens/07-velocidade.png) |
 | ![Pós-formatação](docs/imagens/08-pos-formatacao.png) | ![Central de Drivers](docs/imagens/09-drivers.png) |
+| ![Monitor ao vivo](docs/imagens/10-monitor.png) | ![Diagnóstico: por que meu PC está lento](docs/imagens/11-diagnostico.png) |
+| ![Mapa do disco](docs/imagens/12-mapa-do-disco.png) | ![FPS na tela com comparação por jogo](docs/imagens/13-fps.png) |
+| ![Consertos rápidos](docs/imagens/14-consertos.png) | ![Histórico com desfazer por item](docs/imagens/15-historico.png) |
+| ![Tradutor de tela azul](docs/imagens/17-tela-azul.png) | ![Teste de conexão para jogos](docs/imagens/18-conexao.png) |
+| ![Ajustes: idioma, tema e cores](docs/imagens/16-ajustes.png) | |
 
 > As imagens usam um computador e dados de exemplo.
 
@@ -129,6 +150,7 @@ Gera em `dist\` o instalador e a versão portátil. Para rodar sem compilar: `ro
 main.js            janela, permissões e canais (IPC)
 preload.js         ponte segura entre interface e sistema
 renderer/          interface (HTML, CSS, JS)
+idiomas/           traduções (inglês e espanhol)
 src/               lógica: catálogo, motor de otimização, limpeza, drivers, tela, jogos, saúde...
 test/              testes automáticos (catálogo, motor, limpeza, EDID)
 assets/            ícone
@@ -143,6 +165,10 @@ docs/imagens/      imagens deste README
 - Arquivos apagados pelas telas Arquivos e Programas vão para a Lixeira.
 - Check-up e medições ficam só no seu computador.
 - Ao fechar, abre o canal da Xerife Tech no YouTube no máximo uma vez por semana.
+
+## Grátis, com patrocinadores
+
+O XPC Booster **não é pago**: é completo e grátis para todos. Os anúncios são de patrocinadores e ajudam a manter o projeto. Quem quiser pode apoiar com um Pix de R$ 10: os anúncios somem e a pessoa recebe uma chave que vale em qualquer computador. Nenhuma função fica bloqueada para quem não apoia.
 
 ## Licença e créditos
 

@@ -53,6 +53,38 @@ if ($a) { powercfg -setactive $a | Out-Null } else { powercfg -setactive 381b422
 if ($n) { powercfg -delete $n 2>$null | Out-Null }`,
   },
   {
+    id: 'bateria_economia', cat: 'desempenho', nivel: 'seguro', perfis: [], requer: 'notebook',
+    nome: 'Bateria durando mais fora da tomada',
+    desc: 'Só na bateria: processador sem turbo e até 85%, Wi-Fi, PCIe e USB econômicos e tela apagando em 3 minutos parado. Na tomada nada muda.',
+    aplicar: String.raw`
+$g = [regex]::Match((powercfg /getactivescheme | Out-String), '[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}').Value
+if (-not $g) { throw 'não encontrei o plano de energia' }
+$l = @(
+    @('54533251-82be-4824-96c1-47b60b740d00', 'bc5038f7-23e0-4960-96da-33abaf5935ec', 85),
+    @('54533251-82be-4824-96c1-47b60b740d00', 'be337238-0d82-4146-a960-4f3749d470c7', 0),
+    @('19cbb8fa-5279-450e-9fac-8a3d5fedd0c1', '12bbebe6-58d6-4636-95bb-3217ef867c1a', 2),
+    @('501a4d13-42af-4429-9fd1-a8218c268e20', 'ee12f906-d277-404b-b6da-e5fa1a576df5', 2),
+    @('2a737441-1930-4402-8d77-b2bebba308a3', '48e6b7a6-50f5-4782-a5d4-53bb8f07e226', 1),
+    @('7516b95f-f776-4464-8c53-06167f40cc99', '3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e', 180)
+)
+$antes = @()
+foreach ($x in $l) {
+    $h = [regex]::Matches((powercfg /qh $g $x[0] $x[1] 2>$null | Out-String), '0x[0-9a-fA-F]{8}')
+    if ($h.Count -lt 2) { continue }
+    $antes += "$($x[0]),$($x[1]),$([Convert]::ToUInt32($h[$h.Count - 1].Value, 16))"
+    powercfg -setdcvalueindex $g $x[0] $x[1] $x[2] 2>$null | Out-Null
+}
+Guardar 'plano' $g; Guardar 'antes' ($antes -join ';')
+powercfg -setactive $g | Out-Null`,
+    desfazer: String.raw`
+$g = Ler 'plano'
+if ($g -and (powercfg /list | Out-String) -match $g) {
+    foreach ($x in ((Ler 'antes') -split ';')) { $p = $x -split ','; if ($p.Count -eq 3) { powercfg -setdcvalueindex $g $p[0] $p[1] $p[2] 2>$null | Out-Null } }
+    $a = [regex]::Match((powercfg /getactivescheme | Out-String), '[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}').Value
+    if ($a) { powercfg -setactive $a | Out-Null }
+}`,
+  },
+  {
     id: 'prioridade_frente', cat: 'desempenho', nivel: 'seguro', perfis: TODOS,
     nome: 'Prioridade para o programa em uso',
     desc: 'O Windows dá mais tempo de processador para a janela que você está usando (jogo, editor, navegador).',
@@ -765,9 +797,24 @@ DefReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' 'TargetReleaseV
 
 const PERFIS = [
   { id: 'recomendado', nome: 'Recomendado', desc: 'Seguro para qualquer PC.' },
-  { id: 'jogos', nome: 'Jogos', desc: 'Recomendado + ajustes para jogar.' },
+  { id: 'jogos', nome: 'Gamer', desc: 'Recomendado + ajustes para jogar.' },
+  { id: 'pc_fraco', nome: 'PC fraco', desc: 'Pouca memória ou processador antigo: corta tudo que pesa.' },
+  { id: 'trabalho', nome: 'Trabalho', desc: 'Rápido e estável, com busca, impressora e avisos funcionando.' },
+  { id: 'bateria', nome: 'Notebook na bateria', desc: 'Menos coisas de fundo e mais tempo longe da tomada.' },
   { id: 'maximo', nome: 'Máximo', desc: 'Tudo que faz diferença, inclusive os avançados.' },
 ];
+
+// Perfis de uso: partem do Recomendado, com itens a mais e a menos
+const USO = {
+  pc_fraco: { mais: ['efeitos_leves', 'apps_segundo_plano', 'atualizadores_fundo', 'svchost_agrupar', 'ndu', 'servicos_extras2', 'hd_sem_indexacao', 'gpu_intel_painel', 'gpu_amd_painel', 'gpu_nvidia_overlay', 'ia_microsoft', 'reservado_off', 'gpu_prioridade_jogos'], menos: ['ntfs_memoria', 'cache_icones', 'explorer_separado'] },
+  trabalho: { mais: ['atualizadores_fundo', 'gpu_nvidia_overlay', 'abrir_este_pc', 'so_seguranca'], menos: ['modo_jogo', 'gravacao_fundo'] },
+  bateria: { mais: ['bateria_economia', 'apps_segundo_plano', 'atualizadores_fundo', 'gpu_intel_painel', 'gpu_amd_painel', 'gpu_nvidia_overlay'], menos: ['plano_energia', 'wifi_desempenho', 'modo_jogo'] },
+};
+for (const [perfil, u] of Object.entries(USO)) {
+  for (const it of ITENS) {
+    if ((it.perfis.includes('recomendado') && !u.menos.includes(it.id)) || u.mais.includes(it.id)) it.perfis = [...it.perfis, perfil];
+  }
+}
 
 const temGpu = (info, re) => !!(info && (info.gpus || []).some((g) => re.test(g)));
 
@@ -799,4 +846,4 @@ function resumo(it) {
   return { id: it.id, cat: it.cat, nome: it.nome, desc: it.desc, nivel: it.nivel, perfis: it.perfis, reinicio: !!it.reinicio, requer: it.requer || null };
 }
 
-module.exports = { CATEGORIAS, ITENS, PERFIS, filtrar, resumo };
+module.exports = { CATEGORIAS, ITENS, PERFIS, USO, filtrar, resumo };

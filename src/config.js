@@ -8,6 +8,12 @@ const PADRAO = {
   totalLiberado: 0,       // bytes liberados pela limpeza (histórico)
   ultimaOtimizacao: 0,
   ultimaLimpeza: 0,
+  tema: 'escuro', destaque: 'ciano', letra: 1, idioma: '',   // idioma vazio = pergunta/segue o Windows
+  avisos: true,           // avisos de disco cheio ou com falha
+  relogio: false,         // continuar perto do relógio ao fechar
+  turboAuto: false, turboFechar: [], jogosExes: [],
+  fpsLigado: false, fpsCanto: 'se',
+  versaoVista: '',
 };
 
 const SEMANA = 7 * 24 * 60 * 60 * 1000;

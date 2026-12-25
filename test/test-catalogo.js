@@ -32,13 +32,13 @@ const semSSD = filtrar({ sistemaSSD: false, win11: false, ramGB: 4, notebook: tr
 assert(!semSSD.includes('sysmain') && !semSSD.includes('menu_classico') && !semSSD.includes('ntfs_memoria') && !semSSD.includes('hibernacao'));
 const completo = filtrar({ sistemaSSD: true, win11: true, ramGB: 16, notebook: false, gpus: ['NVIDIA GeForce', 'AMD Radeon', 'Intel UHD'], fabricante: 'LENOVO' }).map((i) => i.id);
 const fora = ITENS.filter((i) => !completo.includes(i.id)).map((i) => i.id).sort().join(',');
-assert.strictEqual(fora, 'fab_acer,fab_asus,fab_dell,fab_hp,ssd_cache_gravacao', 'só outros fabricantes e itens de notebook ficam de fora: ' + fora);
+assert.strictEqual(fora, 'bateria_economia,fab_acer,fab_asus,fab_dell,fab_hp,ssd_cache_gravacao', 'só outros fabricantes e itens de notebook ficam de fora: ' + fora);
 
 // limpeza: ids únicos e caminhos sempre a partir de variáveis do sistema
 const lids = new Set();
 for (const c of LIMP) {
   assert(!lids.has(c.id)); lids.add(c.id);
-  for (const p of [...(c.pastas || []), ...(c.arquivos || [])]) assert(/^\$env:[A-Za-z]+(\\.+)?$/.test(p), 'caminho limpeza: ' + p);
+  for (const p of [...(c.pastas || []), ...(c.arquivos || [])]) assert(/^(\$env:[A-Za-z]+(\\.+)?|%STEAM%\\.+)$/.test(p), 'caminho limpeza: ' + p);
 }
 
 // canal: abre na primeira vez e depois só a cada 7 dias

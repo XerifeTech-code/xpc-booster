@@ -23,6 +23,8 @@ const manutencao = require('./src/manutencao');
 const posformatacao = require('./src/posformatacao');
 const atualizador = require('./src/atualizador');
 const apoio = require('./src/apoio');
+const extras = require('./src/extras');
+const registro = require('./src/registro');
 const { criar: criarConfig, deveAbrirCanal } = require('./src/config');
 
 const CANAL = 'https://www.youtube.com/@xerifetech';
@@ -33,6 +35,8 @@ let ultimoCliqueAnuncio = 0;
 
 app.setAppUserModelId('tech.xerife.xpcbooster');
 const MODO_MANUT = process.argv.includes('--manutencao');
+const MODO_BANDEJA = process.argv.includes('--bandeja');   // aberto pelo Windows: só o ícone perto do relógio
+let saindo = false;
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 let saudeCache = null;
 
@@ -66,7 +70,7 @@ function criarJanela() {
     show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
-  janela.once('ready-to-show', () => janela.show());
+  janela.once('ready-to-show', () => { janela.webContents.setZoomFactor(cfg.get().letra || 1); janela.show(); });
 
   // Modo de teste (só desenvolvimento): XPC_PRINT=pasta tira print de cada tela e fecha, sem abrir o canal
   if (process.env.XPC_PRINT && !app.isPackaged) {
@@ -98,21 +102,42 @@ function criarJanela() {
   janela.webContents.on('will-navigate', (e) => e.preventDefault());
 
   // Canal da Xerife Tech: abre uma vez por semana, quando a pessoa fecha o app
-  janela.on('close', () => {
+  janela.on('close', (e) => {
     if (process.env.XPC_PRINT && !app.isPackaged) return;
     const c = cfg.get();
     if (deveAbrirCanal(c.ultimoCanal)) {
       cfg.set({ ultimoCanal: Date.now() });
       shell.openExternal(CANAL);
     }
+    if (c.relogio && !saindo) {   // continua perto do relógio
+      e.preventDefault();
+      janela.webContents.send('janela-visivel', false);
+      janela.hide();
+      if (!c.avisoRelogio) { cfg.set({ avisoRelogio: true }); extras.avisar('continuo por aqui', 'O programa ficou perto do relógio. Para fechar de vez, clique com o botão direito no ícone e escolha Sair.'); }
+    } else saindo = true;
   });
+  janela.on('show', () => janela.webContents.send('janela-visivel', true));
+  janela.on('restore', () => janela.webContents.send('janela-visivel', true));
+  janela.on('minimize', () => janela.webContents.send('janela-visivel', false));
+  janela.on('closed', () => { janela = null; if (saindo) app.quit(); });
+}
+
+/** Traz a janela para a frente (cria se não existir) e, se pedir, abre uma tela */
+function mostrarJanela(tela) {
+  if (!janela || janela.isDestroyed()) {
+    criarJanela();
+    if (typeof tela === 'string') janela.webContents.once('did-finish-load', () => setTimeout(() => janela && janela.webContents.send('ir-para', tela), 800));
+    return;
+  }
+  if (janela.isMinimized()) janela.restore();
+  janela.show(); janela.focus();
+  if (typeof tela === 'string') janela.webContents.send('ir-para', tela);
 }
 
 app.on('second-instance', (_e, argv) => {
   if ((argv || []).includes('--manutencao')) { rodarManutencao(); return; }
-  if (!janela || janela.isDestroyed()) { criarJanela(); return; }
-  if (janela.isMinimized()) janela.restore();
-  janela.focus();
+  if ((argv || []).includes('--bandeja')) return;
+  mostrarJanela();
 });
 
 // Manutenção semanal (chamada pela tarefa agendada): limpeza segura + check-up + aviso no canto da tela
@@ -129,8 +154,8 @@ async function rodarManutencao() {
     const mb = liberado / 1048576;
     const txt = `Limpeza: ${mb >= 1024 ? (mb / 1024).toFixed(1).replace('.', ',') + ' GB' : Math.round(mb) + ' MB'} liberados` + (s.ok ? ` • Saúde: ${s.nota} (${s.rotulo.toLowerCase()})` : '');
     if (Notification.isSupported()) {
-      const n = new Notification({ title: 'XPC Booster — manutenção semanal concluída', body: txt, icon: path.join(__dirname, 'assets', 'icon.png') });
-      n.on('click', () => { if (!janela || janela.isDestroyed()) criarJanela(); else janela.focus(); });
+      const n = new Notification({ title: extras.idioma.t('XPC Booster — manutenção semanal concluída'), body: extras.idioma.t(txt), icon: path.join(__dirname, 'assets', 'icon.png') });
+      n.on('click', () => mostrarJanela());
       n.show();
     }
   } finally { ocupado = false; }
@@ -138,6 +163,14 @@ async function rodarManutencao() {
 
 app.whenReady().then(() => {
   cfg = criarConfig(app.getPath('userData'));
+  extras.idioma.usar(cfg.get().idioma || extras.idioma.padrao(app));
+
+  // Todo erro de um canal vai para o registro local (sem dados pessoais), usado só no "Relatar problema"
+  const handle0 = ipcMain.handle.bind(ipcMain);
+  ipcMain.handle = (canal, fn) => handle0(canal, async (...a) => {
+    try { const r = await fn(...a); if (r && r.ok === false && r.erro) registro.anotar(canal, r.erro); return r; }
+    catch (e) { registro.anotar(canal, e); throw e; }
+  });
 
   // Nada dentro do programa (nem o anúncio) pode pedir notificação, câmera, microfone, localização etc.
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
@@ -183,7 +216,7 @@ app.whenReady().then(() => {
       const p = await ferramentas.executar('ponto_restauracao', progresso);
       msgPonto = p && p.msg;
     }
-    const r = await motor.executar('aplicar', itens, progresso);
+    const r = await extras.executarMotor('aplicar', itens, progresso);
     cfg.set({ ultimaOtimizacao: Date.now() });
     return { ...r, ponto: msgPonto, reinicio: itens.some((i) => i.reinicio) };
   }));
@@ -193,7 +226,7 @@ app.whenReady().then(() => {
     const salvos = motor.aplicados().map((x) => x.id);
     const alvo = (ids && ids.length ? ids : salvos).filter((id) => salvos.includes(id));
     const itens = alvo.map((id) => todos.find((t) => t.id === id) || { id, nome: id });
-    return motor.executar('desfazer', itens, progresso);
+    return extras.executarMotor('desfazer', itens, progresso);
   }));
 
   ipcMain.handle('limpeza-lista', () => limpeza.lista());
@@ -234,18 +267,19 @@ app.whenReady().then(() => {
   ipcMain.handle('jogos-detectar', exclusivo(async () => {
     const r = await jogos.detectar(progresso);
     jogosCache = r.jogos || [];
+    if (r.ok) extras.guardarJogos(jogosCache);
     const feitos = motor.aplicados().map((x) => x.id);
     return { ...r, jogos: jogosCache.map((j) => ({ ...j, otimizado: feitos.includes(j.id) })) };
   }));
   ipcMain.handle('jogos-otimizar', exclusivo(async (_e, ids) => {
     const itens = jogosCache.filter((j) => ids.includes(j.id)).map(jogos.itemDoJogo);
-    return motor.executar('aplicar', itens, progresso);
+    return extras.executarMotor('aplicar', itens, progresso);
   }));
-  ipcMain.handle('jogos-desfazer', exclusivo(async (_e, ids) => motor.executar('desfazer', ids.filter((i) => /^jogo:/.test(i)).map((id) => ({ id, nome: id })), progresso)));
+  ipcMain.handle('jogos-desfazer', exclusivo(async (_e, ids) => extras.executarMotor('desfazer', ids.filter((i) => /^jogo:/.test(i)).map((id) => ({ id, nome: id })), progresso)));
   ipcMain.handle('turbo-processos', () => jogos.processos());
   ipcMain.handle('turbo-estado', () => jogos.turboAtivo());
-  ipcMain.handle('turbo-ligar', exclusivo((_e, fechar) => jogos.turboLigar(fechar || [], progresso)));
-  ipcMain.handle('turbo-desligar', exclusivo((_e, reabrir) => jogos.turboDesligar(reabrir, progresso)));
+  ipcMain.handle('turbo-ligar', exclusivo(async (_e, fechar) => { const r = await jogos.turboLigar(fechar || [], progresso); extras.atualizarBandeja(); return r; }));
+  ipcMain.handle('turbo-desligar', exclusivo(async (_e, reabrir) => { const r = await jogos.turboDesligar(reabrir, progresso); cfg.set({ turboPorAuto: false }); extras.atualizarBandeja(); return r; }));
   ipcMain.handle('dns-testar', exclusivo(() => jogos.dnsTestar(progresso)));
   ipcMain.handle('dns-aplicar', exclusivo((_e, adaptador, nome) => jogos.dnsAplicar(adaptador, nome)));
 
@@ -281,7 +315,7 @@ app.whenReady().then(() => {
     const filtrados = catalogo.filtrar(info);
     const ativos = new Set([...motor.aplicados().map((x) => x.id), ...(await motor.conferirSistema(filtrados))]);
     const nomes = filtrados.filter((i) => ativos.has(i.id)).map((i) => i.nome).concat(motor.aplicados().filter((x) => /^jogo:/.test(x.id)).map((x) => 'Jogo otimizado: ' + x.id.slice(5).split('\\').pop()));
-    const html = relatorio.gerar({ info, saude: saudeCache, comparacao: h.length > 1 ? benchmark.comparar(h[0], h[h.length - 1]) : null, ultimaMedicao: h[h.length - 1], aplicados: nomes, versao: app.getVersion() });
+    const html = extras.idioma.html(relatorio.gerar({ info, saude: saudeCache, comparacao: h.length > 1 ? benchmark.comparar(h[0], h[h.length - 1]) : null, ultimaMedicao: h[h.length - 1], aplicados: nomes, versao: app.getVersion() }));
     const d = new Date();
     const padrao = path.join(app.getPath('desktop'), `Relatório do PC - ${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}.html`);
     const r = await dialog.showSaveDialog(janela, { title: 'Salvar relatório do PC', defaultPath: padrao, filters: [{ name: 'Página (HTML)', extensions: ['html'] }] });
@@ -397,7 +431,7 @@ app.whenReady().then(() => {
     const ps = `try { Start-Process -FilePath '${exe.replace(/'/g, "''")}' -Verb RunAs -ErrorAction Stop; exit 0 } catch { exit 1 }`;
     const r = require('child_process').spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { windowsHide: true, timeout: 120000 });
     if (r.status !== 0) return { ok: false, erro: 'O Windows não deu a permissão (clique em Sim no aviso).' };
-    setTimeout(() => app.exit(0), 300);
+    setTimeout(() => { extras.encerrar(); app.exit(0); }, 300);
     return { ok: true };
   });
 
@@ -416,7 +450,7 @@ app.whenReady().then(() => {
       if (!ultimaVerificacao.temNova) return { ok: false, erro: 'Você já está na versão mais nova.' };
       const trocar = await atualizador.preparar(net, ultimaVerificacao, progresso);
       progresso('Instalando a versão nova... o XPC Booster vai fechar e abrir de novo.');
-      setTimeout(() => { trocar(); app.exit(0); }, 1200);
+      setTimeout(() => { extras.encerrar(); trocar(); app.exit(0); }, 1200);
       return { ok: true };
     } catch (e) { return { ok: false, erro: String(e.message || e) }; }
   }));
@@ -425,8 +459,16 @@ app.whenReady().then(() => {
   ipcMain.handle('abrir-canal', () => shell.openExternal(CANAL));
   ipcMain.handle('reiniciar-pc', () => { spawn('shutdown.exe', ['/r', '/t', '5', '/c', 'XPC Booster: reiniciando para concluir as otimizações.'], { detached: true, windowsHide: true }); return true; });
 
-  if (MODO_MANUT) { rodarManutencao().finally(() => setTimeout(() => app.quit(), 10000)); return; }
-  criarJanela();
+  extras.registrar({
+    cfg, exclusivo, progresso, versao: app.getVersion(), canal: CANAL,
+    janela: () => janela, mostrar: mostrarJanela, info: () => obterInfo(), saude: () => saudeCache,
+    sair: () => { saindo = true; app.quit(); },
+  });
+  if (MODO_MANUT) { Promise.all([rodarManutencao(), extras.rodarVigia().catch(() => {})]).finally(() => setTimeout(() => { if (!janela) app.quit(); }, 10000)); return; }
+  extras.ligarFundo();
+  if (!MODO_BANDEJA) criarJanela();
 });
 
-app.on('window-all-closed', () => { if (!MODO_MANUT) app.quit(); });
+app.on('before-quit', () => { saindo = true; });
+app.on('will-quit', () => extras.encerrar());
+app.on('window-all-closed', () => { if (saindo) app.quit(); });

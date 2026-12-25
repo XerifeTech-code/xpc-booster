@@ -21,10 +21,45 @@ function comparar(a, b) {
 // Portátil: o electron-builder informa o .exe original nesta variável
 function tipoInstalacao() { return process.env.PORTABLE_EXECUTABLE_FILE ? 'portatil' : 'instalado'; }
 
-async function verificar(net, versaoAtual) {
-  const r = await net.fetch(API, { headers: { 'User-Agent': 'XPC-Booster-atualizador', Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+// A API do GitHub só aceita 60 consultas por hora de cada internet. Quando ela recusa, usa o feed público, que não tem limite.
+const CAB = { 'User-Agent': 'XPC-Booster-atualizador', Accept: 'application/vnd.github+json' };
+const FEED = `https://github.com/${REPO}/releases.atom`;
+const limparHtml = (h) => String(h || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+  .replace(/<(br|\/p|\/li|\/h\d)[^>]*>/gi, '\n').replace(/<li>/gi, '• ').replace(/<[^>]+>/g, '').replace(/\n\s*\n+/g, '\n\n').trim();
+/** Lê o feed e devolve as versões no mesmo formato da API (os arquivos têm sempre o mesmo nome) */
+function lerFeed(xml) {
+  return String(xml || '').split('<entry>').slice(1).map((e) => {
+    const tag = (/releases\/tag\/([\w.-]+)/.exec(e) || [])[1];
+    if (!tag) return null;
+    const arq = (n) => ({ name: n, size: 0, browser_download_url: `https://github.com/${REPO}/releases/download/${tag}/${n}` });
+    return { tag_name: tag, body: limparHtml((/<content[^>]*>([\s\S]*?)<\/content>/.exec(e) || [])[1]), assets: ['XPC-Booster-Instalador.exe', 'XPC-Booster-Portatil.exe'].flatMap((n) => [arq(n), arq(n + '.sha256')]) };
+  }).filter(Boolean);
+}
+async function listar(net) {
+  try {
+    const r = await net.fetch(API.replace('/latest', '?per_page=20'), { headers: CAB, cache: 'no-store' });
+    if (r.ok) return await r.json();
+  } catch (_) {}
+  const r = await net.fetch(FEED, { headers: { 'User-Agent': CAB['User-Agent'] }, cache: 'no-store' });
   if (!r.ok) throw new Error(`GitHub respondeu ${r.status}`);
-  const rel = await r.json();
+  return lerFeed(await r.text());
+}
+/** Confere se o arquivo existe mesmo e descobre o tamanho (o feed não informa) */
+async function completar(net, info) {
+  if (!info || !info.url || info.tamanhoMB) return info;
+  const r = await net.fetch(info.url, { method: 'HEAD', headers: { 'User-Agent': CAB['User-Agent'] } });
+  if (!r.ok) return null;
+  return { ...info, tamanhoMB: Math.round((Number(r.headers.get('content-length')) || 0) / 1048576) };
+}
+
+async function verificar(net, versaoAtual) {
+  const lista = [].concat(await listar(net)).filter((x) => x && !x.draft && !x.prerelease).sort((a, b) => comparar(b.tag_name, a.tag_name));
+  if (!lista.length) throw new Error('nenhuma versão publicada');
+  const d = descrever(lista[0], versaoAtual);
+  return (d.temNova && await completar(net, d)) || { ...d, temNova: false };
+}
+
+function descrever(rel, versaoAtual) {
   const versao = String(rel.tag_name || '').replace(/^v/i, '');
   const tipo = tipoInstalacao();
   const nome = tipo === 'portatil' ? 'XPC-Booster-Portatil.exe' : 'XPC-Booster-Instalador.exe';
@@ -39,6 +74,14 @@ async function verificar(net, versaoAtual) {
     tamanhoMB: ativo ? Math.round(ativo.size / 1048576) : 0,
     url: ativo && ativo.browser_download_url, urlHash: hash && hash.browser_download_url, nome,
   };
+}
+
+/** Versão publicada logo antes da atual (para voltar se uma atualização der problema). */
+async function anterior(net, versaoAtual) { return completar(net, escolherAnterior(await listar(net), versaoAtual)); }
+function escolherAnterior(lista, versaoAtual) {
+  return [].concat(lista || []).filter((x) => x && !x.draft && !x.prerelease).map((x) => descrever(x, versaoAtual))
+    .filter((x) => x.url && x.urlHash && comparar(x.versao, versaoAtual) < 0 && comparar(x.versao, '1.5.1') >= 0)   // antes da 1.5.1 o portátil não abria como administrador
+    .sort((a, b) => comparar(b.versao, a.versao))[0] || null;
 }
 
 async function baixar(net, url, destino, aoProgresso) {
@@ -129,4 +172,4 @@ function trocar(tipo, arq) {
   if (r.status !== 0) throw new Error('não consegui agendar a troca da versão: ' + String(r.stderr || r.error || '').slice(0, 300));
 }
 
-module.exports = { verificar, preparar, comparar, tipoInstalacao, REPO };
+module.exports = { lerFeed, anterior, escolherAnterior, verificar, preparar, comparar, tipoInstalacao, REPO };

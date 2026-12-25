@@ -37,8 +37,10 @@ function trabalhando(texto) {
 }
 api.aoProgresso((t) => { if (t) $('#status-texto').textContent = t; });
 
+let fecharModal = () => {};
 function modal(titulo, html, botoes) {
   return new Promise((ok) => {
+    fecharModal = (v) => { $('#modal').classList.add('oculto'); ok(v); };
     $('#modal-titulo').textContent = titulo;
     $('#modal-corpo').innerHTML = html;
     const ac = $('#modal-acoes'); ac.innerHTML = '';
@@ -58,11 +60,15 @@ async function perguntarReinicio(motivo) {
 
 // ───────── navegação
 const carregadas = new Set();
+export const TELAS = {};       // telas dos módulos novos: { nome: função que carrega na primeira vez }
+export const AO_ENTRAR = [];   // avisos de troca de tela
 function irPara(tela) {
   document.querySelectorAll('.nav').forEach((b) => b.classList.toggle('ativo', b.dataset.tela === tela));
   document.querySelectorAll('.tela').forEach((s) => s.classList.toggle('oculto', s.id !== `tela-${tela}`));
   setTimeout(ajustarAnuncios, 0);
-  if (!carregadas.has(tela)) { carregadas.add(tela); ({ otimizar: telaOtimizar, limpeza: telaLimpeza, inicializacao: telaInic, apps: telaApps, tela: telaTela, gpu: telaGpu, jogos: telaJogos, velocidade: telaVelocidade, arquivos: telaArquivos, programas: telaProgramas, ferramentas: telaFerr, sobre: telaSobre }[tela] || (() => {}))(); }
+  if (!carregadas.has(tela)) { carregadas.add(tela); ({ otimizar: telaOtimizar, limpeza: telaLimpeza, inicializacao: telaInic, apps: telaApps, tela: telaTela, gpu: telaGpu, jogos: telaJogos, velocidade: telaVelocidade, arquivos: telaArquivos, programas: telaProgramas, ferramentas: telaFerr, sobre: telaSobre, ...TELAS }[tela] || (() => {}))(); }
+  document.querySelector('main').scrollTop = 0;
+  AO_ENTRAR.forEach((f) => f(tela));
 }
 document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.tela)));
 $('#link-canal').addEventListener('click', (e) => { e.preventDefault(); api.abrirCanal(); });
@@ -125,7 +131,9 @@ async function checkup() {
   desenharSaude(r);
 }
 
+let SAUDE = null;
 function desenharSaude(r) {
+  SAUDE = r;
   const geral = r.nota >= 75 ? 'ok' : r.nota >= 55 ? 'atencao' : 'problema';
   anelSaude(r.nota, geral);
   $('#saude-rotulo').textContent = `Saúde ${r.rotulo.toLowerCase()}`;
@@ -167,7 +175,7 @@ let perfilAtivo = null;
 async function telaOtimizar() {
   if (!CAT) CAT = await api.catalogo();
   $('#perfis').innerHTML = CAT.perfis.map((p) => `<button class="perfil" data-perfil="${p.id}"><b>${esc(p.nome)}</b><small>${esc(p.desc)}</small></button>`).join('');
-  document.querySelectorAll('.perfil').forEach((b) => b.addEventListener('click', () => marcarPerfil(b.dataset.perfil)));
+  document.querySelectorAll('[data-perfil]').forEach((b) => b.addEventListener('click', () => marcarPerfil(b.dataset.perfil)));
   desenharLista();
   const c = await api.config();
   $('#chk-ponto').checked = c.pontoAntes !== false;
@@ -197,7 +205,7 @@ function desenharLista() {
 
 function marcarPerfil(p) {
   perfilAtivo = p;
-  document.querySelectorAll('.perfil').forEach((b) => b.classList.toggle('ativo', b.dataset.perfil === p));
+  document.querySelectorAll('[data-perfil]').forEach((b) => b.classList.toggle('ativo', b.dataset.perfil === p));
   document.querySelectorAll('#lista-otim input').forEach((c) => { c.checked = CAT.itens.find((x) => x.id === c.value).perfis.includes(p); });
 }
 
@@ -206,6 +214,13 @@ const marcadosOtim = () => [...document.querySelectorAll('#lista-otim input:chec
 async function aplicar(ids) {
   if (ocupado) return;
   if (INFO && !INFO.admin) { toast('Abra o XPC Booster como administrador para aplicar.', true); return; }
+  const ac = await api.anticheatAviso(ids);
+  if (ac) {
+    const html = `<p class="sub">Você marcou: <b>${ac.itens.map(esc).join('</b>, <b>')}</b></p>` + (ac.anticheats.length
+      ? `<p>⚠️ <b>Este PC tem jogos com proteção contra trapaça:</b></p><ul>${ac.anticheats.map((x) => `<li><b>${esc(x.nome)}</b>: <span>${esc(x.texto)}</span></li>`).join('')}</ul><p class="sub">Desligando essas proteções, o jogo pode não abrir. Se isso acontecer, volte pelo Histórico e reinicie.</p>`
+      : '<p class="sub">Alguns jogos online (Valorant, FACEIT, Battlefield, Call of Duty) podem não abrir sem essas proteções. Não encontrei nenhum neste PC, mas, se instalar depois, volte pelo Histórico.</p>');
+    if (!await modal('Atenção: jogos com anticheat', html, [['Cancelar', false], ['Aplicar mesmo assim', true, 'perigo']])) return;
+  }
   const ponto = $('#chk-ponto') && carregadas.has('otimizar') ? $('#chk-ponto').checked : (await api.config()).pontoAntes !== false;
   trabalhando('Aplicando otimizações...');
   const r = await api.aplicar(ids, ponto);
@@ -235,14 +250,16 @@ $('#btn-desfazer-tudo').addEventListener('click', async () => {
   const ok = await modal('Desfazer tudo?', `<p class="sub">Volta as ${CAT.doXPC.length} otimizações aplicadas pelo XPC Booster exatamente como estavam antes.</p>`, [['Cancelar', false], ['Desfazer tudo', true, 'perigo']]);
   if (ok) await desfazer([]);
 });
-async function desfazer(ids) {
+export async function desfazer(ids) {
   trabalhando('Desfazendo...');
   const r = await api.desfazer(ids);
   trabalhando('');
   if (!r.ok) { toast(r.erro || 'Não foi possível desfazer.', true); return; }
   toast(`↩ ${r.resultados.length} otimizações desfeitas.`);
   await atualizarNota();
-  desenharLista();
+  if (carregadas.has('otimizar')) desenharLista();
+  if (carregadas.has('gpu')) desenharGpu();
+  return true;
 }
 $('#chk-ponto').addEventListener('change', (e) => api.salvarConfig({ pontoAntes: e.target.checked }));
 
@@ -356,10 +373,10 @@ $('#btn-remover-apps').addEventListener('click', async () => {
 // ───────── ferramentas
 async function telaFerr() {
   const lista = await api.ferramentas();
-  $('#grade-ferr').innerHTML = lista.map((f) => `<div class="ferr"><span class="ic">${f.icone}</span><b>${esc(f.nome)}</b><p>${esc(f.desc)}</p><button class="sec" data-id="${f.id}">Executar</button></div>`).join('');
+  for (const [grupo, alvo] of [['consertos', '#grade-consertos'], ['manutencao', '#grade-ferr']]) $(alvo).innerHTML = lista.filter((f) => f.grupo === grupo).map((f) => `<div class="ferr"><span class="ic">${f.icone}</span><b>${esc(f.nome)}</b><p>${esc(f.desc)}</p><button class="sec" data-id="${f.id}">Executar</button></div>`).join('');
   document.querySelectorAll('.ferr button').forEach((b) => b.addEventListener('click', async () => {
     if (ocupado) return;
-    if (INFO && !INFO.admin && b.dataset.id !== 'limpeza_disco') { toast('Abra o XPC Booster como administrador.', true); return; }
+    if (INFO && !INFO.admin && !['limpeza_disco', 'teste_memoria'].includes(b.dataset.id)) { toast('Abra o XPC Booster como administrador.', true); return; }
     trabalhando(`${b.parentElement.querySelector('b').textContent}...`);
     const r = await api.ferramenta(b.dataset.id);
     trabalhando('');
@@ -370,7 +387,6 @@ async function telaFerr() {
 
 // ───────── sobre
 async function telaSobre() {
-  manutCarregar();
   api.versao().then((v) => { $('#versao').textContent = v; });
   const c = await api.config();
   $('#cfg-ponto').checked = c.pontoAntes !== false;
@@ -831,7 +847,7 @@ let ANUNCIO = null;
 function montarAnuncio(el) {
   if (!ANUNCIO || el.dataset.montado) return;
   el.dataset.montado = '1';
-  el.innerHTML = '<div class="anuncio-topo"><span class="anuncio-rotulo">Patrocinado · ajuda a manter o XPC Booster grátis</span>'
+  el.innerHTML = '<div class="anuncio-topo"><span class="anuncio-rotulo">Patrocinado · o XPC Booster é grátis e completo</span>'
     + '<button class="anuncio-fechar" title="Fechar anúncio">✕ Fechar anúncio</button></div><div class="anuncio-caixa"></div>';
   const f = document.createElement('iframe');
   f.src = ANUNCIO.url;
@@ -864,18 +880,23 @@ async function iniciarAnuncios() {
   if (ANUNCIO.posicoes.includes('rodape')) document.querySelector('main').style.paddingBottom = '150px';
 }
 // ───────── Pix de apoio: o X do anúncio. Não é versão paga; o Pix substitui o patrocínio e os anúncios somem deste PC.
-document.addEventListener('click', (e) => { if (e.target.closest('.anuncio-fechar')) abrirApoio(); });
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.anuncio-fechar')) abrirApoio();
+  if (e.target.id === 'tenho-chave') { e.preventDefault(); fecharModal('chave'); }
+});
 let apoioAberto = false;
-async function abrirApoio() {
+export async function abrirApoio() {
   if (apoioAberto) return;
   apoioAberto = true;
   try { await fluxoApoio(); } finally { apoioAberto = false; }
 }
 async function fluxoApoio() {
   const sim = await modal('Fechar os anúncios', `
-    <p><b>Isto não é uma versão paga nem uma versão Pro.</b> O XPC Booster continua o mesmo, completo e grátis para todo mundo.</p>
-    <p class="sub">É só um apoio: com um Pix de <b>R$ 5,00</b> você substitui o apoio dos patrocinadores, ajuda a manter a ferramenta e os anúncios somem <b>deste computador</b>.</p>`,
-    [['Agora não', false], ['Apoiar com Pix de R$ 5,00', true, 'prim']]);
+    <p><b>O XPC Booster é gratuito e completo. Não existe versão paga nem versão Pro.</b></p>
+    <p class="sub">Os anúncios são dos patrocinadores. Com um Pix de apoio de <b>R$ 10,00</b> você ganha uma chave que tira os anúncios <b>em qualquer computador</b>.</p>
+    <p class="dica">O Pix aparece no nome do responsável pela Xerife Tech. <a href="#" id="tenho-chave">Tenho uma chave</a></p>`,
+    [['Agora não', false], ['Apoiar com Pix de R$ 10,00', true, 'prim']]);
+  if (sim === 'chave') return digitarChave();
   if (!sim) return;
   modal('Gerando o Pix…', '<p class="sub">Só um instante.</p>', []);
   const r = await api.apoioPix();
@@ -883,8 +904,8 @@ async function fluxoApoio() {
     await modal('Não deu certo agora', `<p class="sub">${esc((r && r.mensagem) || 'Tente de novo em instantes.')}</p>`, [['Fechar', true, 'prim']]);
     return;
   }
-  if (r.pago) return apoioConcluido();
-  const valor = 'R$ ' + Number(r.valor || 5).toFixed(2).replace('.', ',');
+  if (r.pago) return apoioConcluido(r.chave);
+  const valor = 'R$ ' + Number(r.valor || 10).toFixed(2).replace('.', ',');
   const qr = r.qr ? `<img class="pix-qr" src="data:image/png;base64,${esc(r.qr)}" alt="QR Code Pix">`
     : '<div class="pix-qr pix-qr-teste">PIX DE<br>TESTE<small>aprova sozinho</small></div>';
   let parar = false;
@@ -897,7 +918,7 @@ async function fluxoApoio() {
         <p class="pix-espera"><span class="pix-ponto"></span> Aguardando o pagamento…</p>
       </div>
     </div>
-    <p class="sub pix-nota">Não é versão paga: é um apoio. Vale para este computador. Depois de pagar, esta janela fecha sozinha.</p>`,
+    <p class="sub pix-nota">Não é versão paga: é um apoio que só tira os anúncios. Depois de pagar, a sua chave aparece aqui.</p>`,
     [['Cancelar', false]]).then(() => { parar = true; });
   $('#pix-copiar').onclick = async () => { await api.copiar(r.copia_cola); toast('Código Pix copiado.'); };
   const fim = r.expira ? r.expira * 1000 : Date.now() + 30 * 60 * 1000;
@@ -905,20 +926,32 @@ async function fluxoApoio() {
     await new Promise((ok) => setTimeout(ok, 4000));
     if (parar) return;
     const s = await api.apoioStatus(r.id);
-    if (s && s.pago) { parar = true; $('#modal').classList.add('oculto'); return apoioConcluido(); }
+    if (s && s.pago) { parar = true; $('#modal').classList.add('oculto'); return apoioConcluido(s.chave); }
   }
   if (!parar) { $('#modal').classList.add('oculto'); toast('O Pix venceu. Se quiser, gere outro no ✕ do anúncio.', true); }
 }
-async function apoioConcluido() {
+export async function digitarChave() {
+  for (;;) {
+    const ok = await modal('Tenho uma chave', '<p class="sub">Digite ou cole a chave que você recebeu ao apoiar.</p><input id="campo-chave" class="campo" maxlength="30" placeholder="XRF-XXXX-XXXX-XXXX-XXXX" spellcheck="false" data-sem-traducao>', [['Cancelar', false], ['Usar chave', true, 'prim']]);
+    if (!ok) return;
+    const r = await api.chaveUsar($('#campo-chave').value);
+    if (r && r.ok) return apoioConcluido(r.chave);
+    toast((r && r.mensagem) || 'Não foi possível conferir a chave agora.', true);
+  }
+}
+async function apoioConcluido(chave) {
   ANUNCIO = null;
   clearTimeout(esperaTimer);
   document.querySelectorAll('.anuncio').forEach((el) => { el.innerHTML = ''; delete el.dataset.montado; });
   document.querySelector('.anuncio-espera')?.classList.add('oculto');
   document.querySelector('main').style.paddingBottom = '';
-  await modal('Obrigado pelo apoio! 💚', `
+  const copiar = await modal('Obrigado pelo apoio! 💚', `
     <p><b>Pronto: os anúncios foram removidos.</b></p>
-    <p class="sub">Isto é válido para este dispositivo (este computador). Seu apoio ajuda a manter o XPC Booster grátis e sempre atualizado.</p>`,
-    [['Fechar', true, 'prim']]);
+    ${chave ? `<p class="sub">Esta é a sua chave. Guarde: ela também tira os anúncios em outros computadores.</p><p class="chave-grande" data-sem-traducao>${esc(chave)}</p>` : ''}
+    <p class="sub">Seu apoio ajuda a manter o XPC Booster grátis e sempre atualizado.</p>`,
+    chave ? [['Fechar', false], ['Copiar chave', true, 'prim']] : [['Fechar', false, 'prim']]);
+  if (copiar) { await api.copiar(chave); toast('Chave copiada.'); }
+  document.dispatchEvent(new Event('apoio-mudou'));
 }
 
 // telas de espera: o banner aparece só se a tarefa demorar mais de 3 s
@@ -965,5 +998,6 @@ $('#btn-reabrir-admin').addEventListener('click', async () => {
   if (!r.ok) toast(r.erro || 'Não foi possível reabrir.', true);
 });
 
-telaInicio();
-iniciarAnuncios();
+export { $, esc, api, fmtBytes, num, toast, trabalhando, modal, perguntarReinicio, irPara, aplicar, manutCarregar, turboTela };
+export const estado = { get INFO() { return INFO; }, get CAT() { return CAT; }, get JOGOS() { return JOGOS; }, get ocupado() { return ocupado; }, get SAUDE() { return SAUDE; } };
+export function comecar() { telaInicio(); iniciarAnuncios(); }

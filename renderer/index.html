@@ -15,18 +15,26 @@
   </div>
   <nav id="menu">
     <button class="nav ativo" data-tela="inicio">🏠 Início</button>
+    <button class="nav" data-tela="diagnostico">🩻 Diagnóstico</button>
+    <button class="nav" data-tela="monitor">📊 Monitor ao vivo</button>
+    <span class="nav-grupo">Deixar mais rápido</span>
     <button class="nav" data-tela="otimizar">⚡ Otimizações</button>
+    <button class="nav" data-tela="gpu">🎴 Placa de vídeo</button>
+    <button class="nav" data-tela="jogos">🎮 Jogos</button>
+    <button class="nav" data-tela="tela">🖥️ Tela</button>
+    <button class="nav" data-tela="velocidade">📈 Velocidade</button>
+    <span class="nav-grupo">Limpar e organizar</span>
     <button class="nav" data-tela="limpeza">🧹 Limpeza</button>
     <button class="nav" data-tela="arquivos">📂 Arquivos</button>
     <button class="nav" data-tela="programas">🗂️ Programas</button>
-    <button class="nav" data-tela="drivers">🧩 Drivers</button>
-    <button class="nav" data-tela="gpu">🎴 Placa de vídeo</button>
-    <button class="nav" data-tela="tela">🖥️ Tela</button>
-    <button class="nav" data-tela="jogos">🎮 Jogos</button>
-    <button class="nav" data-tela="velocidade">📈 Velocidade</button>
     <button class="nav" data-tela="inicializacao">🚀 Inicialização</button>
     <button class="nav" data-tela="apps">📦 Apps pré-instalados</button>
+    <span class="nav-grupo">Consertar</span>
+    <button class="nav" data-tela="drivers">🧩 Drivers</button>
     <button class="nav" data-tela="ferramentas">🛠️ Ferramentas</button>
+    <button class="nav" data-tela="historico">🕘 Histórico</button>
+    <span class="nav-grupo">Programa</span>
+    <button class="nav" data-tela="ajustes">⚙️ Ajustes</button>
     <button class="nav" data-tela="sobre">ℹ️ Sobre</button>
   </nav>
   <footer>
@@ -55,6 +63,7 @@
         <div class="acoes">
           <button class="prim grande" id="btn-otimizar-ja">⚡ Otimizar agora</button>
           <button class="sec grande" id="btn-limpar-ja">🧹 Limpeza rápida</button>
+          <button class="sec grande" id="btn-lento-ja">🐢 Por que está lento?</button>
           <button class="sec grande" id="btn-drivers-ja">🧩 Procurar drivers</button>
         </div>
         <p class="dica" id="resumo-otim">"Otimizar agora" aplica o perfil Recomendado, seguro para qualquer PC. Tudo pode ser desfeito.</p>
@@ -62,7 +71,7 @@
     </div>
     <div class="anuncio" data-pos="inicio"></div>
     <div class="cartao">
-      <div class="cab-cartao"><h2>🩺 Check-up de saúde</h2><span class="dica" id="checkup-quando"></span><button class="sec pequeno" id="btn-relatorio-ini">📄 Relatório</button><button class="sec pequeno" id="btn-checkup">Verificar de novo</button></div>
+      <div class="cab-cartao"><h2>🩺 Check-up de saúde</h2><span class="dica" id="checkup-quando"></span><button class="sec pequeno" id="btn-cartao">🏅 Compartilhar nota</button><button class="sec pequeno" id="btn-relatorio-ini">📄 Relatório</button><button class="sec pequeno" id="btn-checkup">Verificar de novo</button></div>
       <div class="checks" id="checks"><p class="dica">Verificando...</p></div>
     </div>
     <div class="grade" id="cards-pc"></div>
@@ -155,6 +164,11 @@
       </div>
       <div id="lista-drivers" class="lista"><p class="dica">Clique em "Procurar drivers". A busca leva de 1 a 3 minutos.</p></div>
     </div>
+    <div class="cartao">
+      <h2>🧳 Vai formatar? Guarde os seus drivers</h2>
+      <p class="sub">Copia todos os drivers instalados para um pendrive ou outro disco. Depois de formatar, instale tudo de volta, mesmo sem internet.</p>
+      <div class="acoes"><button class="sec" id="btn-drv-salvar">⬇️ Guardar meus drivers</button><button class="sec" id="btn-drv-restaurar">⬆️ Instalar os drivers guardados</button></div>
+    </div>
   </section>
 
   <!-- JOGOS -->
@@ -170,12 +184,27 @@
         <button class="sec" id="btn-turbo-desligar">Desligar Turbo</button>
         <label class="chave"><input type="checkbox" id="turbo-reabrir" checked> Reabrir os programas fechados ao desligar</label>
       </div>
+      <div class="ajuste borda"><div><b>Turbo automático</b><p class="dica">Liga sozinho quando um jogo da sua lista abre e desliga quando ele fecha. O programa continua perto do relógio.</p></div><label class="interruptor"><input type="checkbox" id="turbo-auto"><span></span></label></div>
+      <label class="chave oculto" id="turbo-auto-lista"><input type="checkbox" id="turbo-auto-fechar"> No automático, fechar também os programas marcados acima</label>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>🎞️ FPS na tela</h2><span class="espaco"></span><label class="interruptor"><input type="checkbox" id="fps-ligar"><span></span></label></div>
+      <p class="sub">Mostra os quadros por segundo no canto da tela, com a média e as quedas (1% mais baixo). A medição vem do próprio Windows: nada é colocado dentro do jogo. Atalho: Ctrl + Shift + F10.</p>
+      <div class="ajuste"><span>Canto da tela</span><div class="opcoes" id="fps-canto"><button data-v="se">↖ Superior esquerdo</button><button data-v="sd">↗ Superior direito</button><button data-v="ie">↙ Inferior esquerdo</button><button data-v="id">↘ Inferior direito</button></div></div>
+      <p class="dica">Se o número não aparecer, use o jogo em "tela cheia sem bordas" ou "janela sem bordas".</p>
+      <div id="fps-lista"></div>
     </div>
     <div class="cartao">
       <div class="cab-cartao"><h2>🎯 Jogos instalados</h2><span class="espaco"></span><button class="sec pequeno" id="btn-jogos-buscar">🔍 Procurar jogos</button></div>
       <p class="sub">Encontra jogos da Steam, Epic, GOG, Xbox, Riot, EA, Ubisoft e Battle.net. Para cada um: usa a <b>placa de vídeo mais forte</b> (faz muita diferença em notebook com duas placas) e dá <b>prioridade alta</b> no processador.</p>
       <div id="lista-jogos" class="lista"><p class="dica">Clique em "Procurar jogos".</p></div>
-      <div class="acoes"><button class="prim" id="btn-jogos-otim" disabled>Otimizar marcados</button><button class="sec" id="btn-jogos-desf" disabled>Desfazer marcados</button></div>
+      <div class="acoes"><button class="prim" id="btn-jogos-otim" disabled>Otimizar marcados</button><button class="sec" id="btn-jogos-desf" disabled>Desfazer marcados</button><button class="sec" id="btn-sugestoes" disabled>🎚️ Ajustes sugeridos</button></div>
+      <div id="lista-sugestoes" class="lista"></div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>📶 Teste de conexão para jogos</h2><span class="espaco"></span><button class="sec pequeno" id="btn-ping">⏱️ Testar agora</button></div>
+      <p class="sub">Mede o ping, a oscilação e a perda de pacotes, e diz se o problema está no seu Wi-Fi, no provedor ou na distância do servidor.</p>
+      <div id="ping-res"></div>
     </div>
     <div class="cartao">
       <div class="cab-cartao"><h2>🌐 DNS mais rápido</h2><span class="espaco"></span><button class="sec pequeno" id="btn-dns">⏱️ Testar agora</button></div>
@@ -201,6 +230,16 @@
     <p class="sub">Encontre o que mais ocupa espaço. Nada é apagado de vez: tudo vai para a <b>Lixeira</b>, de onde dá para recuperar.</p>
     <div class="cartao">
       <div class="linha-filtro"><b>Onde procurar:</b> <span class="dica">pastas do usuário (Documentos, Downloads, Área de Trabalho, Vídeos, Imagens, Músicas)</span><span id="arq-discos"></span></div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>🗺️ Mapa do disco</h2><span class="espaco"></span><select id="mapa-disco" data-sem-traducao></select><button class="sec pequeno" id="btn-mapa">🔍 Medir</button></div>
+      <p class="sub">Quanto maior o quadro, mais espaço ele ocupa. Clique em uma pasta para entrar nela.</p>
+      <div id="mapa-res" class="oculto"><div class="mapa-trilha" id="mapa-trilha"></div><div class="mapa" id="mapa"></div><div class="acoes"><button class="sec pequeno" id="btn-mapa-abrir">📂 Abrir esta pasta</button><span class="dica" id="mapa-info"></span></div></div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>🚚 Mover jogos e pastas para outro disco</h2><span class="espaco"></span><button class="sec pequeno" id="btn-mover-pasta">📂 Escolher pasta</button><button class="sec pequeno" id="btn-mover-jogo">🎮 Escolher jogo</button></div>
+      <p class="sub">Copia, confere e deixa uma ligação no lugar antigo. O jogo ou programa continua abrindo normalmente, sem reinstalar.</p>
+      <div id="mover-lista" class="lista"></div>
     </div>
     <div class="cartao">
       <div class="cab-cartao"><h2>🐘 Arquivos grandes</h2><span class="espaco"></span>
@@ -262,7 +301,99 @@
   <section class="tela oculto" id="tela-ferramentas">
     <h1>Ferramentas</h1>
     <p class="sub">Manutenção e reparos do Windows com um clique.</p>
+    <h2>🔧 Consertos rápidos</h2>
+    <div class="grade" id="grade-consertos"></div>
+    <h2>🧰 Manutenção</h2>
     <div class="grade" id="grade-ferr"></div>
+  </section>
+
+  <!-- DIAGNÓSTICO -->
+  <section class="tela oculto" id="tela-diagnostico">
+    <h1>Diagnóstico</h1>
+    <p class="sub">Descubra o que está errado e resolva daqui mesmo.</p>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>🐢 Por que meu PC está lento?</h2><span class="espaco"></span><button class="prim" id="btn-lento">Descobrir agora</button></div>
+      <p class="sub">O XPC Booster observa o computador por alguns segundos e mostra o culpado, do mais grave para o menos grave, já com a correção.</p>
+      <div id="lento-res" class="lista"></div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>🟦 Tradutor de tela azul</h2><span class="espaco"></span><button class="sec pequeno" id="btn-azul">Ver travamentos</button></div>
+      <p class="sub">Lê os registros do Windows dos últimos 6 meses e explica cada erro em português simples: o que costuma causar e o que fazer.</p>
+      <div id="azul-res" class="lista"></div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>🔐 Proteções do computador</h2><span class="espaco"></span><button class="sec pequeno" id="btn-prot">Verificar</button></div>
+      <p class="sub">Inicialização segura, TPM, BitLocker e isolamento do núcleo. O Windows 11 e alguns jogos online exigem essas proteções.</p>
+      <div id="prot-res" class="checks"></div>
+    </div>
+    <div class="cartao">
+      <div class="cab-cartao"><h2>🕵️ Programas suspeitos</h2><span class="espaco"></span><button class="sec pequeno" id="btn-antivirus">Verificação do antivírus</button><button class="sec pequeno" id="btn-susp">Procurar</button></div>
+      <p class="sub">Confere o que abre sozinho com o Windows e nas tarefas agendadas. Suspeito não quer dizer vírus: veja o motivo antes de desligar. Dá para voltar pelo Histórico.</p>
+      <div id="susp-res" class="lista"></div>
+    </div>
+  </section>
+
+  <!-- MONITOR -->
+  <section class="tela oculto" id="tela-monitor">
+    <h1>Monitor ao vivo</h1>
+    <p class="sub">O que o seu computador está fazendo agora. As temperaturas aparecem quando o PC informa ao Windows.</p>
+    <div class="medidores" id="medidores"></div>
+    <div class="duas">
+      <div class="cartao"><h2>Quem mais usa o processador</h2><div id="top-cpu" class="top"><p class="dica">Medindo...</p></div></div>
+      <div class="cartao"><h2>Quem mais usa a memória</h2><div id="top-mem" class="top"><p class="dica">Medindo...</p></div></div>
+    </div>
+  </section>
+
+  <!-- HISTÓRICO -->
+  <section class="tela oculto" id="tela-historico">
+    <h1>Histórico</h1>
+    <p class="sub">Tudo que o XPC Booster mudou neste PC. Cada item volta sozinho, exatamente como estava antes.</p>
+    <div class="cartao"><h2>✅ Ativo agora</h2><div id="hist-ativos" class="lista"></div></div>
+    <div class="cartao"><h2>🕘 O que aconteceu</h2><div id="hist-eventos" class="linha-tempo"></div></div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section class="tela oculto" id="tela-ajustes">
+    <h1>Ajustes</h1>
+    <div class="cartao">
+      <h2>🎨 Aparência e idioma</h2>
+      <div class="ajuste"><span>Idioma</span><select id="aj-idioma" data-sem-traducao></select></div>
+      <div class="ajuste"><span>Tema</span><div class="opcoes" data-aj="tema"><button data-v="escuro">Escuro</button><button data-v="claro">Claro</button><button data-v="auto">Igual ao Windows</button></div></div>
+      <div class="ajuste"><span>Cor de destaque</span><div class="opcoes cores" data-aj="destaque"><button data-v="ciano" title="Ciano"></button><button data-v="verde" title="Verde"></button><button data-v="roxo" title="Roxo"></button><button data-v="laranja" title="Laranja"></button><button data-v="rosa" title="Rosa"></button></div></div>
+      <div class="ajuste"><span>Tamanho das letras</span><div class="opcoes" data-aj="letra"><button data-v="1">Normal</button><button data-v="1.12">Grande</button><button data-v="1.25">Muito grande</button></div></div>
+    </div>
+    <div class="cartao">
+      <h2>🔔 Perto do relógio e avisos</h2>
+      <label class="chave"><input type="checkbox" id="aj-relogio"> Continuar perto do relógio quando eu fechar a janela</label>
+      <label class="chave"><input type="checkbox" id="aj-junto"> Abrir junto com o Windows (só o ícone perto do relógio)</label>
+      <label class="chave"><input type="checkbox" id="aj-avisos"> Avisar quando um disco estiver quase cheio ou com sinais de falha</label>
+      <p class="dica">Clique com o botão direito no ícone perto do relógio para limpar o PC, liberar memória ou ligar o Turbo sem abrir o programa.</p>
+    </div>
+    <div class="cartao">
+      <h2>🗓️ Manutenção automática semanal</h2>
+      <p class="sub">Uma vez por semana o XPC Booster faz sozinho a limpeza segura (temporários, cache, sobras de atualizações) e o check-up de saúde, e avisa no canto da tela.</p>
+      <div class="acoes">
+        <label class="chave"><input type="checkbox" id="manut-ligada"> Ligada</label>
+        <select id="manut-dia"><option value="Sunday">Domingo</option><option value="Monday">Segunda</option><option value="Tuesday">Terça</option><option value="Wednesday">Quarta</option><option value="Thursday">Quinta</option><option value="Friday">Sexta</option><option value="Saturday">Sábado</option></select>
+        <select id="manut-hora"><option>09:00</option><option selected>12:00</option><option>15:00</option><option>18:00</option><option>21:00</option></select>
+        <span class="dica" id="manut-info"></span>
+      </div>
+    </div>
+    <div class="cartao">
+      <h2>💾 Levar minhas configurações para outro PC</h2>
+      <p class="sub">Salva a lista de otimizações e as preferências em um arquivo. No outro computador, abra o arquivo e o XPC Booster aplica só o que serve para ele.</p>
+      <div class="acoes"><button class="sec" id="btn-exportar">⬇️ Salvar em arquivo</button><button class="sec" id="btn-importar">⬆️ Abrir arquivo e aplicar</button></div>
+    </div>
+    <div class="cartao">
+      <h2>💚 Chave de apoio</h2>
+      <p class="sub">O XPC Booster é gratuito e completo, e não existe versão paga. O Pix é só um apoio que tira os anúncios dos patrocinadores.</p>
+      <div id="chave-estado"></div>
+    </div>
+    <div class="cartao">
+      <h2>🧯 Problemas com o programa</h2>
+      <div class="acoes"><button class="sec" id="btn-relatar">🐞 Relatar problema</button><button class="sec" id="btn-voltar-versao">↩️ Voltar para a versão anterior</button><button class="sec" id="btn-novidades">✨ Ver novidades</button></div>
+      <p class="dica">O relato é um arquivo de texto sem nomes, senhas ou endereços. Você lê tudo antes e decide se quer enviar.</p>
+    </div>
   </section>
 
   <!-- SOBRE -->
@@ -272,15 +403,8 @@
       <p>Versão <b id="versao">1.0.0</b> — fabricado por <b>Xerife Tech</b>.</p>
       <p class="sub">Otimização, limpeza e drivers para Windows 10 e 11. Todas as otimizações são reversíveis e ficam registradas em <code>C:\ProgramData\XPC Booster</code>.</p>
       <label class="chave"><input type="checkbox" id="cfg-ponto"> Criar ponto de restauração antes de cada otimização</label>
+      <p class="sub"><b>O programa é gratuito e completo.</b> Não existe versão paga: os anúncios são dos patrocinadores, e o Pix de apoio serve só para tirá-los.</p>
       <div class="anuncio" data-pos="sobre"></div>
-      <h2>🗓️ Manutenção automática semanal</h2>
-      <p class="sub">Uma vez por semana o XPC Booster faz sozinho a limpeza segura (temporários, cache, sobras de atualizações) e o check-up de saúde, e avisa no canto da tela.</p>
-      <div class="acoes">
-        <label class="chave"><input type="checkbox" id="manut-ligada"> Ligada</label>
-        <select id="manut-dia"><option value="Sunday">Domingo</option><option value="Monday">Segunda</option><option value="Tuesday">Terça</option><option value="Wednesday">Quarta</option><option value="Thursday">Quinta</option><option value="Friday">Sexta</option><option value="Saturday">Sábado</option></select>
-        <select id="manut-hora"><option>09:00</option><option selected>12:00</option><option>15:00</option><option>18:00</option><option>21:00</option></select>
-        <span class="dica" id="manut-info"></span>
-      </div>
       <div class="acoes"><button class="sec" id="btn-atualizacao">🔄 Procurar atualização</button><span class="dica" id="atualizacao-info"></span></div>
       <div class="acoes"><button class="prim" id="btn-canal">▶ Canal Xerife Tech no YouTube</button></div>
     </div>
@@ -302,6 +426,7 @@
 <div class="toasts" id="toasts"></div>
 <div class="modal oculto" id="modal"><div class="modal-caixa"><h2 id="modal-titulo"></h2><div id="modal-corpo"></div><div class="acoes" id="modal-acoes"></div></div></div>
 
-<script type="module" src="app.js"></script>
+<script src="motor-idioma.js"></script>
+<script type="module" src="novo.js"></script>
 </body>
 </html>

@@ -1,0 +1,7 @@
+html, body { margin: 0; background: transparent; overflow: hidden; font-family: "Segoe UI", sans-serif; user-select: none; }
+#c { display: inline-grid; grid-template-columns: auto auto; column-gap: 6px; align-items: baseline; margin: 6px; padding: 5px 12px 6px; border-radius: 10px; background: rgba(5, 9, 16, .72); color: #cfe0f5; }
+#c.some { visibility: hidden; }
+b { font-size: 26px; line-height: 1; color: #3dff9a; font-variant-numeric: tabular-nums; }
+b.medio { color: #ffd34d; } b.ruim { color: #ff4d7d; }
+span { font-size: 11px; }
+small { grid-column: 1 / -1; font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }

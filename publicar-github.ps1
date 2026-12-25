@@ -22,7 +22,7 @@ git config user.name "Xerife Tech"
 git config user.email "$id+$login@users.noreply.github.com"   # e-mail privado do GitHub
 git add -A
 git diff --cached --quiet
-if ($LASTEXITCODE -ne 0) { git commit -q -m "XPC Booster $Versao" -m "Otimizador para Windows 10 e 11: check-up de saúde, otimizações reversíveis, limpeza, drivers, overclock de tela, jogos e pós-formatação." }
+if ($LASTEXITCODE -ne 0) { git commit -q -m "XPC Booster $Versao" -m "Otimizador para Windows 10 e 11: monitor ao vivo, diagnóstico de lentidão, FPS na tela, Turbo automático, mapa do disco, consertos rápidos, histórico, temas e idiomas." }
 
 $existe = gh repo view "$login/$Repo" --json name 2>$null
 if (-not $existe) {
@@ -54,11 +54,22 @@ $notas = @"
 
 Os dois pedem permissão de administrador ao abrir. Windows 10 e 11 (64 bits).
 
-**Novo na 1.6.0:** botão "Fechar anúncio": quem quiser pode apoiar o XPC Booster com um Pix de R$ 5 e os anúncios somem daquele computador. Não é versão paga: o programa continua completo e grátis para todos.
+**Novidades da 1.7.0:**
+- **Monitor ao vivo** de processador, memória, placa de vídeo, disco, internet e temperaturas.
+- **"Por que meu PC está lento?"**: acha o culpado e já oferece a correção.
+- **Turbo automático** ao abrir o jogo e **FPS na tela** (Ctrl + Shift + F10), com comparação antes e depois.
+- **Teste de conexão para jogos** e **ajustes sugeridos por jogo**.
+- **Mapa do disco** e **mover jogos e pastas** para outro disco sem reinstalar.
+- **Tradutor de tela azul**, proteções do computador (TPM, inicialização segura, BitLocker) e programas suspeitos.
+- **Consertos rápidos:** som, impressora, Bluetooth, Microsoft Store e atualizações do Windows.
+- **Histórico** com data e botão para voltar cada item.
+- **Guardar e reinstalar os drivers**, levar as configurações para outro PC e voltar para a versão anterior.
+- Perfis **PC fraco**, **Trabalho** e **Notebook na bateria**, tema claro, cores, letras maiores, **inglês e espanhol**.
+- Ícone perto do relógio e aviso de disco cheio ou com sinais de falha.
 
-**Desde a 1.5.0:** atualização automática (o programa avisa e se atualiza sozinho).
+O programa não é pago: é completo e grátis para todos. Os anúncios são de patrocinadores; quem quiser pode apoiar com um Pix de R`$ 10 e recebe uma chave que tira os anúncios em qualquer computador.
 
-**Destaques:** check-up de saúde com nota e botão Ignorar, 56 otimizações reversíveis, limpeza da placa de vídeo (NVIDIA/AMD/Intel), overclock de tela com volta automática, Turbo de jogo, detector de jogos, teste de DNS, teste de velocidade antes e depois, pós-formatação com 41 programas e manutenção automática semanal.
+Quem já tem a 1.5.0 ou mais nova recebe o aviso de atualização ao abrir o programa.
 
 Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações › Executar assim mesmo** (o programa não tem assinatura digital paga).
 

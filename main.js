@@ -25,6 +25,7 @@ const atualizador = require('./src/atualizador');
 const apoio = require('./src/apoio');
 const extras = require('./src/extras');
 const registro = require('./src/registro');
+const admin = require('./src/admin');
 const { criar: criarConfig, deveAbrirCanal } = require('./src/config');
 
 const CANAL = 'https://www.youtube.com/@xerifetech';
@@ -47,9 +48,19 @@ let ocupado = false;
 
 function progresso(t) { if (janela && !janela.isDestroyed()) janela.webContents.send('progresso', t); }
 
+// Só guarda leitura que deu certo: uma falha (PC ocupado, WMI demorando) é tentada de novo na próxima vez.
+// "admin" vem sempre do Windows direto, mesmo quando o resto da leitura falha.
+let infoLendo = null;
 async function obterInfo(forcar) {
-  if (!infoCache || forcar) infoCache = await sistema.info();
-  return infoCache;
+  if (infoCache && !forcar) return infoCache;
+  if (!infoLendo) infoLendo = (async () => {
+    let i = await sistema.info();
+    if (i.erro) i = await sistema.info();
+    i = { ...i, admin: admin.ehAdmin(), jaTentouAdmin: process.argv.includes(admin.MARCA) };
+    if (i.erro) registro.anotar('info', i.erro); else infoCache = i;
+    return i;
+  })().finally(() => { infoLendo = null; });
+  return infoLendo;
 }
 
 // Uma tarefa pesada por vez (evita duas mexendo no sistema ao mesmo tempo)
@@ -161,7 +172,17 @@ async function rodarManutencao() {
   } finally { ocupado = false; }
 }
 
+// Libera a vez para a cópia nova (só uma pode ficar aberta) e pede a permissão ao Windows
+function reabrirComoAdmin() {
+  app.releaseSingleInstanceLock();
+  if (admin.reabrir(process.env.PORTABLE_EXECUTABLE_FILE || process.execPath)) return true;
+  app.requestSingleInstanceLock();
+  return false;
+}
+
 app.whenReady().then(() => {
+  // Abriu sem administrador: pede sozinho, uma vez, antes de mostrar a janela
+  if (app.isPackaged && !MODO_MANUT && !MODO_BANDEJA && !process.argv.includes(admin.MARCA) && !admin.ehAdmin() && reabrirComoAdmin()) { app.exit(0); return; }
   cfg = criarConfig(app.getPath('userData'));
   extras.idioma.usar(cfg.get().idioma || extras.idioma.padrao(app));
 
@@ -427,10 +448,7 @@ app.whenReady().then(() => {
   // Reabre o próprio programa pedindo administrador (quando foi aberto sem).
   ipcMain.handle('reabrir-admin', () => {
     if (!app.isPackaged) return { ok: false, erro: 'Só no programa compilado.' };
-    const exe = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
-    const ps = `try { Start-Process -FilePath '${exe.replace(/'/g, "''")}' -Verb RunAs -ErrorAction Stop; exit 0 } catch { exit 1 }`;
-    const r = require('child_process').spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { windowsHide: true, timeout: 120000 });
-    if (r.status !== 0) return { ok: false, erro: 'O Windows não deu a permissão (clique em Sim no aviso).' };
+    if (!reabrirComoAdmin()) return { ok: false, erro: 'O Windows não deu a permissão (clique em Sim no aviso).' };
     setTimeout(() => { extras.encerrar(); app.exit(0); }, 300);
     return { ok: true };
   });

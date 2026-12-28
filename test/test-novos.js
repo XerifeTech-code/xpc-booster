@@ -29,6 +29,15 @@ for (const id of ['en', 'es']) {
   assert.strictEqual(faltam.length, 0, `${id}: sem tradução ${faltam.map((i) => i.id)}`);
 }
 
+// administrador: lê o nível do Windows e, sem resposta, não acusa falta de permissão
+const adm = require('../src/admin');
+assert.strictEqual(adm.lerNivel('"R","Rótulo","S-1-16-12288",""'), true);
+assert.strictEqual(adm.lerNivel('"R","Rótulo","S-1-16-16384",""'), true);
+assert.strictEqual(adm.lerNivel('"R","Rótulo","S-1-16-8192",""'), false);
+assert.strictEqual(adm.lerNivel(''), null);
+assert.strictEqual(adm.decidir([() => null, () => { throw new Error('x'); }]), true);
+assert.strictEqual(adm.decidir([() => null, () => false]), false);
+
 // ping: um pico isolado não acusa a rede; perda acusa
 const r = ping.resumir([...Array(29).fill(4), 200]);
 assert.ok(r.oscila < 8 && r.perda === 0);

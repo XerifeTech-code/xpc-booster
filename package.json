@@ -1,6 +1,6 @@
 {
   "name": "xpc-booster",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "XPC Booster - otimização, limpeza e drivers para Windows",
   "main": "main.js",
   "author": "Xerife Tech",
@@ -47,7 +47,8 @@
     },
     "portable": {
       "artifactName": "XPC-Booster-${version}-portatil.${ext}",
-      "requestExecutionLevel": "admin"
+      "requestExecutionLevel": "admin",
+      "unpackDirName": true
     }
   },
   "devDependencies": {

@@ -5,7 +5,7 @@ const $$ = (s, p = document) => [...p.querySelectorAll(s)];
 const hora = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const dica = (t) => `<p class="dica">${t}</p>`;
 async function comStatus(texto, fn) { trabalhando(texto); try { return await fn(); } finally { trabalhando(''); } }
-const semAdmin = () => { if (estado.INFO && !estado.INFO.admin) { toast('Abra o XPC Booster como administrador.', true); return true; } return false; };
+const semAdmin = () => { if (estado.INFO && estado.INFO.admin === false) { toast('Abra o XPC Booster como administrador.', true); return true; } return false; };
 
 // ───────── idioma: traduz os textos conforme aparecem na tela
 let motorIdioma = null, observador = null;
@@ -98,6 +98,7 @@ $('#btn-importar').addEventListener('click', async () => {
 
 // ───────── novidades
 const NOVIDADES = [
+  ['🛡️', 'Administrador sem aviso repetido', 'O programa já abre com a permissão e não pede de novo depois que você clica em Sim.'],
   ['📊', 'Monitor ao vivo', 'Processador, memória, placa de vídeo, disco, internet e temperaturas em tempo real.'],
   ['🐢', 'Por que meu PC está lento?', 'Um botão que acha o culpado e já oferece a correção.'],
   ['🎮', 'Turbo automático e FPS na tela', 'O Turbo liga quando o jogo abre. O contador guarda a média de cada partida para comparar antes e depois.'],

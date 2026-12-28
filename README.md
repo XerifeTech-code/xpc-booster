@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/vers%C3%A3o-1.7.0-22E1FF?style=for-the-badge" alt="Versão 1.7.0">
+  <img src="https://img.shields.io/badge/vers%C3%A3o-1.7.1-22E1FF?style=for-the-badge" alt="Versão 1.7.1">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2B2B2B?style=for-the-badge&logo=windows" alt="Windows 10 e 11">
   <img src="https://img.shields.io/badge/idiomas-pt%20%7C%20en%20%7C%20es-3DFF9A?style=for-the-badge" alt="Português, inglês e espanhol">
   <img src="https://img.shields.io/badge/pre%C3%A7o-gr%C3%A1tis-FFD34D?style=for-the-badge" alt="Grátis">
@@ -80,6 +80,8 @@ O código do comando está em [xpc.ps1](xpc.ps1): leia antes de rodar, se prefer
 3. Se aparecer "O Windows protegeu o computador", clique em **Mais informações › Executar assim mesmo** (o programa não tem assinatura digital paga).
 
 ## Novidades da 1.7.0
+
+> **1.7.1:** corrige o aviso de administrador, que podia continuar aparecendo com o programa já aberto como administrador. Se ele abrir sem a permissão, agora pede ao Windows sozinho.
 
 - **Monitor ao vivo:** processador, memória, placa de vídeo, disco, internet e temperaturas em tempo real.
 - **"Por que meu PC está lento?":** acha o culpado e já oferece a correção.

@@ -54,6 +54,10 @@ $notas = @"
 
 Os dois pedem permissão de administrador ao abrir. Windows 10 e 11 (64 bits).
 
+**Correção da 1.7.1:**
+- **Permissão de administrador:** o programa não pede mais para abrir como administrador quando já está aberto assim. Se abrir sem a permissão, ele mesmo pede ao Windows.
+- O botão **Reabrir como administrador** da versão portátil ficou mais seguro: a cópia nova não perde arquivos quando a antiga fecha.
+
 **Novidades da 1.7.0:**
 - **Monitor ao vivo** de processador, memória, placa de vídeo, disco, internet e temperaturas.
 - **"Por que meu PC está lento?"**: acha o culpado e já oferece a correção.

@@ -74,13 +74,22 @@ document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () 
 $('#link-canal').addEventListener('click', (e) => { e.preventDefault(); api.abrirCanal(); });
 
 // ───────── início
+function mostrarAdmin() {
+  const falta = !!INFO && INFO.admin === false;
+  $('#aviso-admin').classList.toggle('oculto', !falta);
+  if (!falta) return;
+  if (INFO.jaTentouAdmin) {   // já reabriu pedindo a permissão e o Windows não deu: a conta não é de administrador
+    $('#aviso-admin').textContent = '⚠️ Esta conta do Windows não tem permissão de administrador. Entre no Windows com uma conta de administrador para usar todas as funções.';
+    return;
+  }
+  toast('Abra como administrador para usar todas as funções: clique em "Reabrir como administrador".', true);
+}
 async function telaInicio() {
   checkup();
   INFO = await api.info();
+  mostrarAdmin();
   if (!INFO || INFO.erro) { $('#pc-nome').textContent = 'Não consegui ler as informações do PC.'; return; }
   $('#pc-nome').textContent = `${INFO.fabricante || ''} ${INFO.modelo || ''} • ${INFO.windows} ${INFO.versao || ''} (build ${INFO.build})`;
-  $('#aviso-admin').classList.toggle('oculto', !!INFO.admin);
-  if (!INFO.admin) toast('Abra como administrador para usar todas as funções: clique em "Reabrir como administrador".', true);
   const discoSis = (INFO.discos || []).map((d) => `${d.tipo} ${d.gb} GB`).join(' + ') || '—';
   const cards = [
     ['Processador', INFO.cpu, `${INFO.nucleos} núcleos / ${INFO.threads} threads`],
@@ -213,7 +222,7 @@ const marcadosOtim = () => [...document.querySelectorAll('#lista-otim input:chec
 
 async function aplicar(ids) {
   if (ocupado) return;
-  if (INFO && !INFO.admin) { toast('Abra o XPC Booster como administrador para aplicar.', true); return; }
+  if (INFO && INFO.admin === false) { toast('Abra o XPC Booster como administrador para aplicar.', true); return; }
   const ac = await api.anticheatAviso(ids);
   if (ac) {
     const html = `<p class="sub">Você marcou: <b>${ac.itens.map(esc).join('</b>, <b>')}</b></p>` + (ac.anticheats.length
@@ -321,7 +330,7 @@ $('#btn-buscar-drivers').addEventListener('click', buscarDrivers);
 $('#btn-instalar-drivers').addEventListener('click', async () => {
   const ids = [...document.querySelectorAll('#lista-drivers input:checked')].map((i) => i.value);
   if (!ids.length) { toast('Marque os drivers que deseja atualizar.', true); return; }
-  if (INFO && !INFO.admin) { toast('Abra o XPC Booster como administrador para instalar drivers.', true); return; }
+  if (INFO && INFO.admin === false) { toast('Abra o XPC Booster como administrador para instalar drivers.', true); return; }
   trabalhando('Atualizando drivers...');
   const r = await api.driversInstalar(ids);
   trabalhando('');
@@ -376,7 +385,7 @@ async function telaFerr() {
   for (const [grupo, alvo] of [['consertos', '#grade-consertos'], ['manutencao', '#grade-ferr']]) $(alvo).innerHTML = lista.filter((f) => f.grupo === grupo).map((f) => `<div class="ferr"><span class="ic">${f.icone}</span><b>${esc(f.nome)}</b><p>${esc(f.desc)}</p><button class="sec" data-id="${f.id}">Executar</button></div>`).join('');
   document.querySelectorAll('.ferr button').forEach((b) => b.addEventListener('click', async () => {
     if (ocupado) return;
-    if (INFO && !INFO.admin && !['limpeza_disco', 'teste_memoria'].includes(b.dataset.id)) { toast('Abra o XPC Booster como administrador.', true); return; }
+    if (INFO && INFO.admin === false && !['limpeza_disco', 'teste_memoria'].includes(b.dataset.id)) { toast('Abra o XPC Booster como administrador.', true); return; }
     trabalhando(`${b.parentElement.querySelector('b').textContent}...`);
     const r = await api.ferramenta(b.dataset.id);
     trabalhando('');
@@ -451,7 +460,7 @@ function confirmarTeste(hz, segundos, botoes) {
 
 async function testarHz(m, alvo, auto) {
   if (ocupado) return null;
-  if (INFO && !INFO.admin) { toast('Abra o XPC Booster como administrador.', true); return null; }
+  if (INFO && INFO.admin === false) { toast('Abra o XPC Booster como administrador.', true); return null; }
   trabalhando(`Preparando ${alvo} Hz...`);
   const r = await api.telaTestar(m.dispositivo, alvo);
   trabalhando('');
@@ -517,7 +526,7 @@ async function turboTela() {
   $('#turbo-procs').innerHTML = ps.length ? '<p class="dica">Programas abertos (marque o que pode fechar durante o jogo):</p>' + ps.map((p) => `<label class="linha-lista"><input type="checkbox" value="${esc(p.nome)}" ${p.marcado ? 'checked' : ''}><div><b>${esc(p.titulo || p.nome)}</b><p>${esc(p.nome)}${p.qtd > 1 ? ` • ${p.qtd} processos` : ''}</p></div><span class="tam">${fmtMB(p.mb)}</span></label>`).join('') : '<p class="dica">Nenhum programa pesado aberto.</p>';
 }
 $('#btn-turbo-ligar').addEventListener('click', async () => {
-  if (INFO && !INFO.admin) { toast('Abra o XPC Booster como administrador.', true); return; }
+  if (INFO && INFO.admin === false) { toast('Abra o XPC Booster como administrador.', true); return; }
   const fechar = [...document.querySelectorAll('#turbo-procs input:checked')].map((i) => i.value);
   trabalhando('Ligando o Turbo...');
   const r = await api.turboLigar(fechar);
@@ -597,7 +606,7 @@ function desenharBench(h, comp) {
 }
 async function telaVelocidade() { const r = await api.benchHistorico(); desenharBench(r.historico, r.comparacao); }
 $('#btn-bench').addEventListener('click', async () => {
-  if (INFO && !INFO.admin) { toast('Abra o XPC Booster como administrador para medir o disco.', true); }
+  if (INFO && INFO.admin === false) { toast('Abra o XPC Booster como administrador para medir o disco.', true); }
   trabalhando('Medindo...');
   const r = await api.benchMedir();
   trabalhando('');
@@ -621,7 +630,7 @@ $('#btn-relatorio-ini').addEventListener('click', gerarRelatorio);
 // ───────── arquivos
 const extrasDiscos = () => [...document.querySelectorAll('#arq-discos input:checked')].map((i) => i.value);
 async function telaArquivos() {
-  if (!INFO) INFO = await api.info();
+  if (!INFO || INFO.erro) INFO = await api.info();
   const sis = INFO.letraSistema || 'C';
   const outros = (INFO.volumes || []).filter((v) => v.letra !== sis);
   $('#arq-discos').innerHTML = outros.map((v) => `<label class="chave"><input type="checkbox" value="${esc(v.letra)}:\\"> incluir disco ${esc(v.letra)}:</label>`).join(' ');
@@ -705,7 +714,7 @@ $('#btn-pos-limpar').addEventListener('click', () => { document.querySelectorAll
 $('#btn-pos-instalar').addEventListener('click', async () => {
   const ids = [...document.querySelectorAll('#pos-grupos input:checked')].map((i) => i.value);
   if (!ids.length) { toast('Marque os programas ou escolha um kit.', true); return; }
-  if (INFO && !INFO.admin) { toast('Abra o XPC Booster como administrador.', true); return; }
+  if (INFO && INFO.admin === false) { toast('Abra o XPC Booster como administrador.', true); return; }
   const ok = await modal('Instalar programas?', `<p class="sub">${ids.length} programa(s) serão baixados e instalados, um de cada vez. Pode levar alguns minutos; dá para usar o PC enquanto isso.</p>`, [['Cancelar', false], ['Instalar', true, 'prim']]);
   if (!ok) return;
   trabalhando('Instalando programas...');
@@ -791,7 +800,7 @@ async function manutSalvar() {
 const MARCAS = [['amd', 'AMD (Radeon)', /amd|radeon|ati /i], ['nvidia', 'NVIDIA (GeForce)', /nvidia|geforce|quadro|rtx/i], ['intel', 'Intel', /intel/i]];
 async function telaGpu() {
   if (!CAT) CAT = await api.catalogo();
-  if (!INFO) INFO = await api.info();
+  if (!INFO || INFO.erro) INFO = await api.info();
   const gpus = INFO.gpus || [];
   $('#gpu-placas').innerHTML = gpus.map((g) => { const m = MARCAS.find((x) => x[2].test(g)); return `<div class="mini gpu-card"><span class="gpu-marca ${m ? m[0] : 'outra'}">${m ? m[0].toUpperCase() : 'GPU'}</span><b>${esc(g)}</b></div>`; }).join('') || '<p class="dica">Nenhuma placa de vídeo encontrada.</p>';
   desenharGpu();
